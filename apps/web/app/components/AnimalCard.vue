@@ -5,7 +5,7 @@ import { traits } from '~/utils/animals'
 const props = defineProps<{ animal: Animal }>()
 const site = useSiteStore()
 const account = useAccountStore()
-const favorite = computed(() => site.favorites.includes(props.animal.id))
+const favorite = computed(() => site.isFavorite(props.animal))
 const broken = ref(false)
 </script>
 <template>
@@ -43,11 +43,11 @@ const broken = ref(false)
       </span>
     </button>
     <button
-      v-if="account.showMemberActions && !(account.member && animal.example)"
+      v-if="account.showMemberActions"
       class="absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-white/95 shadow-sm hover:scale-110 sm:top-3.5 sm:right-3.5 sm:size-10"
       :aria-label="animal.name + ' 관심 동물'"
       :aria-pressed="favorite"
-      @click="site.toggle(animal.id)"
+      @click="site.toggle(animal)"
     >
       <Heart
         class="size-[18px] sm:size-[21px]"

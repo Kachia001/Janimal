@@ -73,15 +73,15 @@ watch(
             class="h-[min(36dvh,300px)] w-full rounded-2xl object-cover"
           />
           <button
-            v-if="account.showMemberActions && !(account.member && pet.example)"
+            v-if="account.showMemberActions"
             class="absolute top-3 right-3 grid size-10 place-items-center rounded-full bg-white"
             aria-label="관심 동물"
-            :aria-pressed="site.favorites.includes(pet.id)"
-            @click="site.toggle(pet.id)"
+            :aria-pressed="site.isFavorite(pet)"
+            @click="site.toggle(pet)"
           >
             <Heart
               class="size-5"
-              :class="site.favorites.includes(pet.id) ? 'text-primary fill-primary' : ''"
+              :class="site.isFavorite(pet) ? 'text-primary fill-primary' : ''"
             />
           </button>
         </div>
@@ -114,7 +114,8 @@ watch(
         <template v-if="account.showMemberActions">
           <template v-if="pet.example">
             <p class="notice">
-              예시 동물입니다. 실제 등록된 동물만 문의와 입양 신청을 할 수 있어요.
+              예시 동물의 하트는 이 브라우저에 저장돼요. 실제 등록된 동물만 문의와 입양 신청을 할 수
+              있어요.
             </p>
             <UiButton as-child class="action">
               <NuxtLink to="/guide" @click="site.close">입양 절차 알아보기</NuxtLink>

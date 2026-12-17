@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import type { Animal, RequestType } from '~/services/center'
 import { center, feedback } from '~/services/center'
+import { EXAMPLE_ANIMALS } from '~/utils/animals'
 
 const FAVORITES_STORAGE_KEY = 'pogeun.favorites'
 
@@ -11,7 +12,11 @@ export const useSiteStore = defineStore('site', () => {
   const panel = ref<Panel | null>(null)
   const selected = ref<Animal | null>(null)
   const intent = ref<RequestType | null>(null)
-  const favorites = ref<string[]>([])
+  const localFavorites = ref<string[]>([])
+  const serverFavorites = ref<string[]>([])
+  const favorites = computed(() => [
+    ...new Set([...serverFavorites.value, ...localFavorites.value]),
+  ])
   const unreadChats = ref(0)
   const unreadNotices = ref(0)
   const noticeVersion = ref(0)
@@ -20,16 +25,36 @@ export const useSiteStore = defineStore('site', () => {
   const favoriteError = ref('')
   const saving = ref(false)
   const account = useAccountStore()
-  let guest: string[] = []
   let version = 0
+  function storageKey() {
+    return account.token && account.member
+      ? `${FAVORITES_STORAGE_KEY}.examples.${account.member.id}`
+      : FAVORITES_STORAGE_KEY
+  }
   function restore() {
+    localFavorites.value = []
+    if (account.token && account.staff) return
     try {
-      const saved = JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY) || '[]')
-      if (Array.isArray(saved)) guest = saved.filter((id): id is string => typeof id === 'string')
+      const saved = JSON.parse(localStorage.getItem(storageKey()) || '[]')
+      if (!Array.isArray(saved)) return
+      localFavorites.value = account.token
+        ? EXAMPLE_ANIMALS.filter((animal) => saved.includes(animal.id)).map((animal) => animal.id)
+        : saved.filter((id): id is string => typeof id === 'string')
     } catch {
       /* blocked storage */
     }
-    favorites.value = [...guest]
+  }
+  function persistLocal(ids: string[]) {
+    localFavorites.value = ids
+    try {
+      localStorage.setItem(storageKey(), JSON.stringify(ids))
+    } catch {
+      /* in-memory only */
+    }
+  }
+  function isFavorite(animal: Animal) {
+    const ids = !account.token || animal.example ? localFavorites : serverFavorites
+    return ids.value.includes(animal.id)
   }
   async function loadFavorites() {
     const token = account.token
@@ -37,46 +62,47 @@ export const useSiteStore = defineStore('site', () => {
     const current = ++version
     try {
       const list = await center.favorites(token)
-      if (token === account.token && version === current) favorites.value = list
+      if (token === account.token && version === current) serverFavorites.value = list
     } catch (e) {
       if (token === account.token) favoriteError.value = feedback(e)
     }
   }
   watch(
     () => account.token,
-    (token) => {
+    () => {
       favoriteError.value = ''
-      favorites.value = token ? [] : [...guest]
+      serverFavorites.value = []
+      restore()
       unreadNotices.value = 0
       saving.value = false
       void loadFavorites()
     },
     { flush: 'sync' },
   )
-  async function toggle(id: string) {
-    if (!account.showMemberActions || saving.value) return
+  async function toggle(animal: Animal) {
+    if (!account.showMemberActions) return
     favoriteError.value = ''
+    const { id } = animal
     const token = account.token
-    const save = !favorites.value.includes(id)
-    const next = save ? [...favorites.value, id] : favorites.value.filter((v) => v !== id)
-    if (!token) {
-      guest = next
-      favorites.value = next
-      try {
-        localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(next))
-      } catch {
-        /* in-memory only */
-      }
+    const save = !isFavorite(animal)
+    if (!token || animal.example) {
+      const ids = localFavorites.value
+      persistLocal(save ? [...ids, id] : ids.filter((v) => v !== id))
       return
     }
+    if (saving.value) return
     version++
     saving.value = true
     try {
       await center.favorite(token, id, save)
-      if (account.token === token)
-        favorites.value = save
-          ? [...new Set([...favorites.value, id])]
-          : favorites.value.filter((v) => v !== id)
+      if (account.token === token) {
+        serverFavorites.value = save
+          ? [...new Set([...serverFavorites.value, id])]
+          : serverFavorites.value.filter((v) => v !== id)
+        // Seeded animals can share an ID with an earlier local example.
+        if (localFavorites.value.includes(id))
+          persistLocal(localFavorites.value.filter((v) => v !== id))
+      }
     } catch (e) {
       if (account.token === token) favoriteError.value = feedback(e)
     } finally {
@@ -129,6 +155,9 @@ export const useSiteStore = defineStore('site', () => {
     inboxVersion,
     favoriteError,
     loadFavorites,
+    isFavorite,
+    localFavorites,
+    serverFavorites,
     favorites,
     unreadChats,
     restore,

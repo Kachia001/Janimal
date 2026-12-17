@@ -1,5 +1,5 @@
 import { center } from '~/services/center'
-import { category } from '~/utils/animals'
+import { category, EXAMPLE_ANIMALS } from '~/utils/animals'
 
 export function useAnimals(favoritesOnly: boolean) {
   const site = useSiteStore()
@@ -20,10 +20,14 @@ export function useAnimals(favoritesOnly: boolean) {
   })
   const demo = computed(() => !(favoritesOnly && account.member) && !data.value?.length)
   const results = computed(() => {
-    const source = demo.value ? EXAMPLE_ANIMALS : data.value || []
+    const source = demo.value ? EXAMPLE_ANIMALS : [...(data.value || [])]
+    if (favoritesOnly && !demo.value) {
+      const listed = new Set(source.map((animal) => animal.id))
+      source.push(...EXAMPLE_ANIMALS.filter((animal) => !listed.has(animal.id)))
+    }
     const query = search.value.trim().toLowerCase()
     return source.filter((animal) => {
-      if (favoritesOnly && !site.favorites.includes(animal.id)) return false
+      if (favoritesOnly && !site.isFavorite(animal)) return false
       const speciesCategory = category(animal.species)
       if (filter.value !== '전체' && speciesCategory !== filter.value) return false
 
