@@ -9,12 +9,37 @@ import { MessageBody, SubscribeMessage } from '@nestjs/websockets'
 import { io, type Socket } from 'socket.io-client'
 import { AppModule } from '../src/app.module'
 import { Public, Roles, type Principal } from '../src/common/access.guard'
+import { readSecret } from '../src/common/environment'
 import { DomainError } from '../src/common/errors/app-error'
 import { RequestSignal } from '../src/common/operation.interceptor'
 import { PageQuery, pageResult } from '../src/common/pagination'
 import { ApiGateway } from '../src/common/socket'
 import { configureApi } from '../src/configure-api'
 import { DatabaseService } from '../src/database/database.service'
+
+test('dashboard secrets accept raw values and quoted .env entries without altering URL data', () => {
+  for (const name of ['DATABASE_URL', 'PASSWORD_PEPPER'] as const) {
+    const original = process.env[name]
+    const value =
+      name === 'DATABASE_URL' ? 'postgresql://a:b%40c@db/test?sslmode=require' : 'ab'.repeat(32)
+    try {
+      for (const input of [
+        value,
+        '"' + value + '"',
+        "'" + value + "'",
+        name + '="' + value + '"',
+      ]) {
+        process.env[name] = input + '\n'
+        assert.equal(readSecret(name), value)
+      }
+      delete process.env[name]
+      assert.equal(readSecret(name), undefined)
+    } finally {
+      if (original === undefined) delete process.env[name]
+      else process.env[name] = original
+    }
+  }
+})
 
 let started: (signal: AbortSignal) => void
 async function wait(signal: AbortSignal) {

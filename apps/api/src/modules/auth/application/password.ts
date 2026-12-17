@@ -1,5 +1,6 @@
 import { argon2, randomBytes, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
+import { readSecret } from '../../../common/environment'
 import { InfrastructureError } from '../../../common/errors/app-error'
 
 const deriveKey = promisify(argon2)
@@ -11,7 +12,7 @@ function encode(value: Buffer) {
 }
 
 async function derive(password: string, salt: Buffer) {
-  const pepper = process.env.PASSWORD_PEPPER
+  const pepper = readSecret('PASSWORD_PEPPER')
   if (!pepper || !/^[a-f0-9]{64}$/i.test(pepper)) {
     throw new InfrastructureError('DEPENDENCY_UNAVAILABLE')
   }

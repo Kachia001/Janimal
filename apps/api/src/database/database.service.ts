@@ -2,11 +2,12 @@ import { Injectable, type OnModuleDestroy } from '@nestjs/common'
 import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
+import { readSecret } from '../common/environment'
 import { InfrastructureError } from '../common/errors/app-error'
 import * as schema from './schema'
 
 function createDatabase() {
-  const url = process.env.DATABASE_URL?.trim()
+  const url = readSecret('DATABASE_URL')
   if (!url) {
     throw new InfrastructureError('DEPENDENCY_UNAVAILABLE')
   }
