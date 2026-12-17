@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "request_event_once" ON "animal_protect"."request_events" USING btree ("request_id","status") WHERE "animal_protect"."request_events"."stage" is null;

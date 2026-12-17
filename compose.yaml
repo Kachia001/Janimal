@@ -1,0 +1,51 @@
+name: animal-protect
+
+services:
+  db:
+    image: public.ecr.aws/supabase/postgres:17.6.1.143
+    ports:
+      - '127.0.0.1:56322:5432'
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in apps/api/.env}
+      POSTGRES_DB: postgres
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./scripts/init-studio.sql:/docker-entrypoint-initdb.d/zz-studio.sql:ro
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'postgres', '-h', '127.0.0.1']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  meta:
+    image: public.ecr.aws/supabase/postgres-meta:v0.96.6
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PG_META_DB_HOST: db
+      PG_META_DB_NAME: postgres
+      PG_META_DB_USER: postgres
+      PG_META_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      CRYPTO_KEY: ${PG_META_CRYPTO_KEY:?Set PG_META_CRYPTO_KEY in apps/api/.env}
+
+  studio:
+    image: public.ecr.aws/supabase/studio:2026.07.06-sha-66cf431
+    depends_on:
+      - meta
+    ports:
+      - '127.0.0.1:56323:3000'
+    environment:
+      HOSTNAME: 0.0.0.0
+      STUDIO_PG_META_URL: http://meta:8080
+      PG_META_CRYPTO_KEY: ${PG_META_CRYPTO_KEY}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      DEFAULT_ORGANIZATION_NAME: Animal Protect
+      DEFAULT_PROJECT_NAME: animal-protect
+      ENABLED_FEATURES_LOGS_ALL: 'false'
+
+volumes:
+  db-data:
