@@ -1,0 +1,18 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"],
+      "env": [
+        "NUXT_*",
+        "NITRO_*",
+        "VERCEL",
+        "VERCEL_*",
+        "SERVER_PRESET",
+        "SERVER_COMPATIBILITY_DATE",
+        "COMPATIBILITY_DATE"
+      ],
+      "outputs": [".output/**", ".vercel/output/**"]
+    }
+  }
+}

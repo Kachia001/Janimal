@@ -1,0 +1,10 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# Check dependencies against the project's Node.js 24 runtime.
+nodeVersion: 24.22.1
+
+allowBuilds:
+  '@scarf/scarf': false
+  esbuild: true

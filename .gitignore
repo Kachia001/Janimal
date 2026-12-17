@@ -1,0 +1,13 @@
+.idea/
+.npm-cache/
+.pnpm-store/
+node_modules/
+.nuxt/
+.output/
+.turbo/
+.vercel/
+dist/
+.env
+.env.*
+!.env.example
+apps/api/uploads/

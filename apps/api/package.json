@@ -1,0 +1,47 @@
+{
+  "name": "@animal-protect/api",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=24.7.0 <25"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch --require ts-node/register src/main.ts",
+    "build": "tsc -p tsconfig.json",
+    "test": "node --require ts-node/register --test test/*.test.ts",
+    "start": "node --env-file-if-exists=.env dist/main.js",
+    "admin:bootstrap": "node --env-file-if-exists=.env --require ts-node/register scripts/bootstrap-admin.ts",
+    "db:check": "node --env-file-if-exists=.env --require ts-node/register scripts/check-database.ts",
+    "db:seed": "node --env-file-if-exists=.env --require ts-node/register scripts/seed-animals.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/platform-express": "^11.1.0",
+    "@nestjs/platform-socket.io": "^11.1.0",
+    "@nestjs/swagger": "^11.4.8",
+    "@nestjs/throttler": "^6.8.0",
+    "@nestjs/websockets": "^11.1.0",
+    "@vercel/functions": "^4.0.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "drizzle-orm": "^0.45.4",
+    "nodemailer": "^10.6.6",
+    "postgres": "^4.3.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "sharp": "0.35.6",
+    "socket.io": "4.8.3"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@nestjs/testing": "11.2.12",
+    "@types/node": "^24.0.0",
+    "@types/nodemailer": "^8.0.2",
+    "drizzle-kit": "^0.31.11",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  }
+}

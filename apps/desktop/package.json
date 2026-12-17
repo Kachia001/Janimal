@@ -1,0 +1,12 @@
+{
+  "name": "@animal-protect/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "dev": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.7.0"
+  }
+}
