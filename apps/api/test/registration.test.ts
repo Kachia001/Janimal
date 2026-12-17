@@ -8,6 +8,7 @@ import { eq } from 'drizzle-orm'
 import { bootstrapAdmin } from '../scripts/bootstrap-admin'
 import { animals, sessions, users } from '../src/database/schema'
 import { AnimalImages } from '../src/modules/animals/infrastructure/animal-images'
+import { hashPassword } from '../src/modules/auth/application/password'
 import { app, base, database, db, password, pepper, request, startApi } from './api-fixture'
 
 before(startApi)
@@ -47,6 +48,29 @@ test('signup enforces USER, unique normalized emails, per-user salts and a separ
   assert.deepEqual(await request('auth/me', 200, undefined, accessToken, 'GET'), account)
   await request('auth/logout', 200, {}, accessToken)
   await request('auth/me', 401, undefined, accessToken, 'GET')
+})
+
+test('only a configured demo USER can sign in with an existing nine-character password', async () => {
+  const email = 'trial@example.org'
+  const short = randomBytes(5).toString('hex').slice(0, 9)
+  const credentials = { email, password: short }
+  const previous = process.env.DEMO_USER_EMAIL
+  try {
+    delete process.env.DEMO_USER_EMAIL
+    await db.insert(users).values({ email, passwordHash: await hashPassword(short) })
+    await request('auth/login', 400, credentials)
+    process.env.DEMO_USER_EMAIL = email
+    await request('auth/signup', 400, credentials)
+    await request('auth/login', 400, { ...credentials, email: 'other@example.org' })
+    await request('auth/login', 401, { email, password: 'incorrect' })
+    const { accessToken } = await request('auth/login', 200, credentials)
+    await request('auth/logout', 200, {}, accessToken)
+    await db.update(users).set({ role: 'ADMIN' }).where(eq(users.email, email))
+    await request('auth/login', 401, credentials)
+  } finally {
+    if (previous === undefined) delete process.env.DEMO_USER_EMAIL
+    else process.env.DEMO_USER_EMAIL = previous
+  }
 })
 
 test('preset selection uses the entire group and rejects untrusted paths', async (t) => {

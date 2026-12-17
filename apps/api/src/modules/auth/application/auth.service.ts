@@ -21,9 +21,16 @@ export class AuthService implements SessionResolver {
   }
 
   async login(email: string, password: string, signal: AbortSignal) {
+    const length = Array.from(password).length
+    const demoEmail = process.env.DEMO_USER_EMAIL?.trim().toLowerCase()
+    if (length < 12 && !(length === 9 && demoEmail && email === demoEmail)) {
+      throw new ApplicationError('VALIDATION_FAILED')
+    }
     const user = await this.repository.credentials(email, signal)
     const valid = await verifyPassword(password, user?.passwordHash)
-    if (!valid || !user) throw new ApplicationError('UNAUTHENTICATED')
+    if (!valid || !user || (length < 12 && user.role !== 'USER')) {
+      throw new ApplicationError('UNAUTHENTICATED')
+    }
 
     const accessToken = randomBytes(32).toString('base64url')
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000)

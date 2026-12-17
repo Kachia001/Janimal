@@ -2,12 +2,18 @@
 import { ref } from 'vue'
 import { center, feedback } from '~/services/center'
 import { useFormValidation, emailRule, passwordRule } from '~/composables/useFormValidation'
+const demoEmail = useRuntimeConfig().public.demoUserEmail.trim().toLowerCase()
 const account = useAccountStore()
 const site = useSiteStore()
 const signup = computed(() => site.panel === 'signup')
 const { errors, error, events, validate, reset } = useFormValidation({
   email: emailRule,
-  password: passwordRule,
+  password: (value, form) => {
+    const email = (form.elements.namedItem('email') as HTMLInputElement).value.trim().toLowerCase()
+    if (!signup.value && demoEmail && email === demoEmail && Array.from(value).length === 9)
+      return ''
+    return passwordRule(value, form)
+  },
 })
 const form = ref<HTMLFormElement>()
 async function submit(event: SubmitEvent) {
@@ -73,7 +79,7 @@ function switchMode() {
       label="비밀번호"
       type="password"
       required
-      minlength="12"
+      :minlength="signup ? 12 : undefined"
       maxlength="128"
       :placeholder="signup ? '12~128자로 입력해 주세요' : '비밀번호를 입력해 주세요'"
       :autocomplete="signup ? 'new-password' : 'current-password'"
