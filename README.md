@@ -81,9 +81,9 @@ pnpm.cmd --filter @animal-protect/api run db:check
 pnpm.cmd --filter @animal-protect/api run admin:bootstrap "<가입 응답의 data.id>"
 ```
 
-## Vercel 배포 계획
+## Vercel 배포
 
-관리자는 동물당 사진을 최대 5장까지 올릴 수 있습니다. 서버는 검증한 사진을 WebP로 변환해 PostgreSQL에 저장합니다. 사진이 없는 경우를 위해 동물을 등록할 때 [기본 이미지](apps/api/assets/animals/README.md) 중에서 종류에 맞는 한 장을 무작위로 골라 파일명을 DB에 저장합니다. 서버의 로컬 파일 시스템에는 사진을 쓰지 않습니다. `apps/api/vercel.json`의 [includeFiles](https://vercel.com/docs/project-configuration/vercel-json#functions)로 WebP 파일을 포함하며 배포 후에는 등록 응답의 `imageUrl`로 조회를 확인합니다.
+관리자는 동물당 사진을 최대 5장까지 올릴 수 있습니다. 서버는 검증한 사진을 WebP로 변환해 PostgreSQL에 저장합니다. 사진이 없는 경우를 위해 동물을 등록할 때 [기본 이미지](apps/api/assets/animals/README.md) 중에서 종류에 맞는 한 장을 무작위로 골라 파일명을 DB에 저장합니다. 서버의 로컬 파일 시스템에는 사진을 쓰지 않습니다. 배포 후에는 사진이 없는 동물의 `imageUrl`에서 기본 WebP 이미지가 반환되는지 확인합니다.
 
 같은 저장소를 두 Vercel 프로젝트에 연결하고 각 프로젝트의 Node.js 버전을 `24.x`로 설정합니다. 웹과 API는 배포 URL이 각각 생깁니다. Electron은 Windows에서 실행하고, 배포된 웹의 `/desktop`을 엽니다. [Vercel 모노레포 설정](https://vercel.com/docs/monorepos)
 
@@ -92,7 +92,7 @@ pnpm.cmd --filter @animal-protect/api run admin:bootstrap "<가입 응답의 dat
 | 웹       | `apps/web`     | Nuxt             | `NUXT_API_BASE_URL=https://<API 도메인>`, `NUXT_PUBLIC_SOCKET_URL=https://<API 도메인>` |
 | API      | `apps/api`     | NestJS           | `WEB_ORIGINS=https://<웹 도메인>`, `DATABASE_URL`, `PASSWORD_PEPPER`                    |
 
-`WEB_ORIGINS`에는 접속을 허용할 웹 origin을 경로와 끝 슬래시 없이 쉼표로 구분해 지정합니다. Preview와 Production의 웹·API 주소가 다르면 각 환경에 맞는 값을 설정합니다. NestJS 프로젝트에서 Fluid Compute를 켜고, REST 진단과 함께 `/socket.io`의 실제 업그레이드를 배포 후 확인합니다.
+`WEB_ORIGINS`에는 접속을 허용할 웹 origin을 경로와 끝 슬래시 없이 쉼표로 구분해 지정합니다. Preview와 Production의 웹·API 주소가 다르면 각 환경에 맞는 값을 설정합니다. 운영용 `DATABASE_URL`과 `PASSWORD_PEPPER`는 API 프로젝트의 Production 환경에만 등록하고, 변경한 뒤에는 API를 재배포합니다. NestJS 프로젝트에서 Fluid Compute를 켜고, REST 진단과 함께 `/socket.io`의 실제 업그레이드를 배포 후 확인합니다.
 
 ```powershell
 $env:WEB_URL = 'https://웹-배포-도메인'
