@@ -1,0 +1,13 @@
+.codex/
+.idea/
+.npm-cache/
+.pnpm-store/
+.turbo/
+.nuxt/
+.output/
+.vercel/
+coverage/
+dist/
+apps/api/drizzle/
+apps/api/uploads/
+pnpm-lock.yaml
