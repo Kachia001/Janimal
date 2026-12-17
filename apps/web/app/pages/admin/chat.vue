@@ -1,0 +1,1 @@
+<template><ChatWorkspace staff /></template>

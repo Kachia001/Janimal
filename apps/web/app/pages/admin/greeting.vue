@@ -1,0 +1,1 @@
+<template><ChatGreetingSettings /></template>
