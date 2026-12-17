@@ -2,7 +2,8 @@
 import { ref } from 'vue'
 import { center, feedback } from '~/services/center'
 import { useFormValidation, emailRule, passwordRule } from '~/composables/useFormValidation'
-const demoEmail = useRuntimeConfig().public.demoUserEmail.trim().toLowerCase()
+const { demoUserEmail } = useRuntimeConfig().public
+const demoEmail = typeof demoUserEmail === 'string' ? demoUserEmail.trim().toLowerCase() : ''
 const account = useAccountStore()
 const site = useSiteStore()
 const signup = computed(() => site.panel === 'signup')
