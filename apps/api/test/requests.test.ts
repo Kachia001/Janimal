@@ -171,6 +171,7 @@ test('visits, staff notes, revocation, reapplication and handover preserve the a
     admin,
   )
   assert.equal(search.items[0].memo, 'internal')
+  assert.equal((await get('requests/' + first.id, 200, admin)).memo, 'internal')
   assert.equal(search.items[0].stage, 'VISIT')
   assert.ok(!JSON.stringify(await get('requests', 200, member)).includes('internal'))
   assert.ok(!JSON.stringify(await get('requests/' + first.id, 200, member)).includes('internal'))
@@ -204,7 +205,10 @@ test('chat pages, closing and reopening, filter only the selected conversation',
   const close = 'admin/chats/' + first.requestId + '/close'
   await request(close, 409, {}, admin, 'PATCH')
   const middle = await request(path, 201, { message: 'middle' }, admin)
+  const room = async () => (await get('admin/chats?room=' + first.requestId, 200, admin)).items[0]
+  assert.equal((await room()).lastFromApplicant, false)
   const last = await request(path, 201, { message: 'last' }, member)
+  assert.equal((await room()).lastFromApplicant, true)
   const latest = await get(path + '?size=2&before=0', 200, member)
   assert.equal(latest.hasMore, true)
   assert.deepEqual(

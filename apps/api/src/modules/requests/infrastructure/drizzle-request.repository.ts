@@ -145,7 +145,9 @@ export class DrizzleRequestRepository implements RequestRepository {
 
   find(id: string, applicantId: string | undefined, signal: AbortSignal) {
     return this.database.transaction(signal, async (tx) => {
-      const [request] = await view(tx).where(and(eq(requests.id, id), conditions({ applicantId })))
+      const [request] = await view(tx, applicantId === undefined).where(
+        and(eq(requests.id, id), conditions({ applicantId })),
+      )
       return request
     })
   }

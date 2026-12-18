@@ -30,9 +30,8 @@ import {
 } from '../../../database/schema'
 import { greetingVersion } from './chat-greeting'
 
-// Before the first staff response the inquiry is in the shared inbox.
-// A replacement may continue the chat if the original agent lost staff access.
-async function room(tx: Transaction, id: string, actor: Principal, lock = false) {
+// All staff can observe. Check the current assignment under lock for mutations.
+async function room(tx: Transaction, id: string, actor: Principal, access: 'view' | 'write') {
   const query = tx
     .select({
       applicantId: requests.applicantId,
@@ -42,12 +41,12 @@ async function room(tx: Transaction, id: string, actor: Principal, lock = false)
     })
     .from(requests)
     .where(and(eq(requests.id, id), eq(requests.type, 'INQUIRY')))
-  const [row] = await (lock ? query.for('update') : query)
+  const [row] = await (access === 'write' ? query.for('update') : query)
   if (!row) throw new ApplicationError('NOT_FOUND')
   const staff = actor.id !== row.applicantId
   if (staff) {
     if (actor.role === 'USER') throw new ApplicationError('NOT_FOUND')
-    if (row.handler && actor.id !== row.handler) {
+    if (access === 'write' && row.handler && actor.id !== row.handler) {
       const [assigned] = await tx
         .select({ id: users.id })
         .from(users)
@@ -106,7 +105,16 @@ export class ChatRepository {
   ) {
     return this.database.transaction(signal, async (tx) => {
       const handler = alias(users, 'handler')
-      // Match room access before selecting previews, including reassignment.
+      const canManage = and(
+        ne(requests.applicantId, actor.id),
+        or(
+          isNull(requests.handledBy),
+          eq(requests.handledBy, actor.id),
+          eq(handler.role, 'USER'),
+          isNotNull(handler.suspendedAt),
+          isNotNull(handler.withdrawnAt),
+        ),
+      )
       const visible = and(
         eq(requests.type, 'INQUIRY'),
         page.room ? eq(requests.id, page.room) : undefined,
@@ -116,21 +124,15 @@ export class ChatRepository {
               inArray(requests.status, ['PENDING', 'ANSWERED']),
             )
           : undefined,
-        staff
-          ? and(
-              ne(requests.applicantId, actor.id),
-              or(
-                isNull(requests.handledBy),
-                eq(requests.handledBy, actor.id),
-                eq(handler.role, 'USER'),
-                isNotNull(handler.suspendedAt),
-                isNotNull(handler.withdrawnAt),
-              ),
-            )
-          : eq(requests.applicantId, actor.id),
+        staff ? undefined : eq(requests.applicantId, actor.id),
       )
       const latest = tx
-        .select({ id: messages.id, message: messages.message, createdAt: messages.createdAt })
+        .select({
+          id: messages.id,
+          message: messages.message,
+          createdAt: messages.createdAt,
+          senderId: messages.senderId,
+        })
         .from(messages)
         .where(eq(messages.requestId, requests.id))
         .orderBy(desc(messages.id))
@@ -154,7 +156,7 @@ export class ChatRepository {
         .where(
           and(
             eq(messages.requestId, requests.id),
-            eq(messages.senderId, actor.id),
+            staff ? ne(messages.senderId, requests.applicantId) : eq(messages.senderId, actor.id),
             isNotNull(messages.readAt),
           ),
         )
@@ -175,6 +177,14 @@ export class ChatRepository {
             : sql<string>`'포근 동물보호센터'`,
           lastMessage: latest.message,
           lastId: latest.id,
+          ...(staff
+            ? {
+                applicantId: requests.applicantId,
+                handler: { email: handler.email, displayName: handler.displayName },
+                canManage: sql<boolean>`${canManage}`,
+                lastFromApplicant: eq(latest.senderId, requests.applicantId),
+              }
+            : {}),
           updatedAt: latest.createdAt,
           unread: sql<number>`(${unread})`.mapWith(Number),
           readThrough: sql<number>`coalesce((${readThrough}),0)`.mapWith(Number),
@@ -188,10 +198,7 @@ export class ChatRepository {
         .orderBy(desc(latest.id))
         .limit(page.size)
         .offset(page.offset)
-      const countRooms = tx
-        .select({ total: count() })
-        .from(requests)
-        .leftJoin(handler, eq(handler.id, requests.handledBy))
+      const countRooms = tx.select({ total: count() }).from(requests)
       const [row] = page.q
         ? await countRooms
             .innerJoin(animals, eq(requests.animalId, animals.id))
@@ -204,12 +211,12 @@ export class ChatRepository {
   }
 
   check(id: string, actor: Principal, signal: AbortSignal) {
-    return this.database.transaction(signal, (tx) => room(tx, id, actor))
+    return this.database.transaction(signal, (tx) => room(tx, id, actor, 'view'))
   }
 
   close(id: string, actor: Principal, signal: AbortSignal) {
     return this.database.transaction(signal, async (tx) => {
-      const current = await room(tx, id, actor, true)
+      const current = await room(tx, id, actor, 'write')
       if (!current.staff) throw new ApplicationError('FORBIDDEN')
       if (current.status !== 'ANSWERED') throw new DomainError('CONFLICT')
       await tx
@@ -230,7 +237,7 @@ export class ChatRepository {
     before?: number,
   ) {
     return this.database.transaction(signal, async (tx) => {
-      const { greetingId } = await room(tx, id, actor)
+      const { greetingId } = await room(tx, id, actor, 'view')
       // Keep the greeting separate from messages, cursors and read receipts.
       const greeting = after === 0 && greetingId ? await greetingVersion(tx, greetingId) : null
       const rows = await tx
@@ -321,7 +328,7 @@ export class ChatRepository {
     actor: Principal,
     input: { message: string; clientId?: string },
   ) {
-    const current = await room(tx, id, actor, true)
+    const current = await room(tx, id, actor, 'write')
     if (current.status !== 'PENDING' && current.status !== 'ANSWERED')
       throw new DomainError('CONFLICT')
     if (input.clientId) {
@@ -370,7 +377,7 @@ export class ChatRepository {
 
   read(id: string, actor: Principal, throughId: number, signal: AbortSignal) {
     return this.database.transaction(signal, async (tx) => {
-      const current = await room(tx, id, actor, true)
+      const current = await room(tx, id, actor, 'write')
       const [last] = await tx
         .select({ id: messages.id })
         .from(messages)

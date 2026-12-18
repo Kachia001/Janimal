@@ -180,7 +180,10 @@ test(
     assert.equal((await get('chats', member)).items[0].lastMessage, '안녕하세요')
     assert.equal((await get('chats', other)).total, 0)
     await get('admin/chats', member, 403)
-    assert.equal((await get('admin/chats', staff)).items[0].unread, 1)
+    const pending = (await get('admin/chats', staff)).items[0]
+    assert.equal(pending.unread, 1)
+    assert.equal(pending.handler, null)
+    assert.equal(pending.canManage, true)
     const path = 'requests/' + requestId + '/messages'
     await get(path, other, 404)
     const connect = async (token: string) => {
@@ -224,9 +227,24 @@ test(
     await badgeChanged
     await staffChange
     assert.equal((await agent.timeout(2000).emitWithAck('chat:send', payload)).data.id, ack.data.id)
-    await get(path, owner, 403)
-    assert.equal((await get('admin/chats', owner)).total, 0)
-    assert.equal((await get('chats', member)).items[0].unread, 1)
+    const observed = await get('admin/chats?room=' + requestId, owner)
+    assert.equal(observed.total, 1)
+    assert.equal(observed.items[0].handler.email, staff.email)
+    assert.equal(observed.items[0].applicantId, member.id)
+    assert.equal(observed.items[0].canManage, false)
+    assert.equal((await get('admin/chats', staff)).items[0].canManage, true)
+    assert.equal((await get(path, owner)).items[1].id, ack.data.id)
+    const observer = await connect(owner.token)
+    assert.equal(
+      (await observer.timeout(2000).emitWithAck('chat:join', room)).data.requestId,
+      requestId,
+    )
+    await request(path, 403, { message: '다른 관리자' }, owner.token)
+    await patch(path + '/read', owner, { throughId: ack.data.id }, 403)
+    assert.equal((await get('admin/chats', staff)).items[0].unread, 1)
+    const memberRoom = (await get('chats', member)).items[0]
+    assert.equal(memberRoom.unread, 1)
+    assert.ok(!('handler' in memberRoom) && !('canManage' in memberRoom))
     assert.equal((await get('chats/unread', member)).unread, 1)
     assert.equal((await get('chats/unread', other)).unread, 0)
     const messages = await get(path, member)
@@ -242,7 +260,9 @@ test(
     assert.equal((await get('admin/chats', staff)).items[0].readThrough, ack.data.id)
     assert.equal((await get('chats', member)).items[0].unread, 0)
     const nextMessage = once(agent, 'chat:message')
+    const observedMessage = once(observer, 'chat:message')
     await request(path, 201, { message: '감사합니다' }, member.token)
+    assert.equal((await observedMessage)[0].message, '감사합니다')
     assert.equal((await nextMessage)[0].message, '감사합니다')
     assert.equal((await get(path + '?after=' + messages.nextAfter, staff)).items.length, 1)
     await request('auth/logout', 200, {}, member.token)
