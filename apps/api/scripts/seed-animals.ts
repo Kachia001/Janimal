@@ -24,6 +24,8 @@ export function seedAnimals(database: DatabaseService) {
       .values(
         demoAnimals.map((animal, index) => ({
           ...animal,
+          description:
+            animal.description + '\n입양 신청 테스트용 동물로, 예시 사진을 사용했습니다.',
           createdBy,
           createdAt: new Date(now - index),
         })),

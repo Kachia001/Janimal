@@ -1,10 +1,9 @@
 import { center } from '~/services/center'
 import { category, EXAMPLE_ANIMALS } from '~/utils/animals'
 
-export function useAnimals(favoritesOnly: boolean) {
+export function useAnimals(favoritesOnly: boolean, filter: Ref<string>) {
   const site = useSiteStore()
   const account = useAccountStore()
-  const filter = ref('전체')
   const search = ref('')
   const key = computed(() =>
     favoritesOnly && account.member ? 'favorites-' + account.member.id : 'animals',
@@ -35,5 +34,5 @@ export function useAnimals(favoritesOnly: boolean) {
       return searchFields.some((field) => field?.toLowerCase().includes(query))
     })
   })
-  return { filter, search, results, demo, error, refresh, status }
+  return { search, results, demo, error, refresh, status }
 }

@@ -5,7 +5,13 @@ export type Account = Principal & { email: string; displayName: string | null }
 export type ManagedRole = 'USER' | 'ADMIN'
 
 export interface AuthRepository {
-  register(email: string, passwordHash: string, signal: AbortSignal): Promise<Account | undefined>
+  issueSignupCode(emailHash: string, codeHash: string, signal: AbortSignal): Promise<void>
+  register(
+    email: string,
+    passwordHash: string,
+    signal: AbortSignal,
+    verification?: { emailHash: string; codeHash: string },
+  ): Promise<Account | undefined>
   credentials(
     email: string,
     signal: AbortSignal,

@@ -8,6 +8,8 @@ const errors = {
   FORBIDDEN: [403, '접근 권한이 없습니다.'],
   NOT_FOUND: [404, '요청한 대상을 찾을 수 없습니다.'],
   CONFLICT: [409, '현재 상태에서는 처리할 수 없습니다.'],
+  DUPLICATE_ADOPTION: [409, '이미 입양 신청을 접수한 동물입니다.'],
+  INVALID_SIGNUP_CODE: [400, '이메일 인증 코드가 올바르지 않거나 만료되었습니다.'],
   PAYLOAD_TOO_LARGE: [413, '허용된 업로드 크기를 초과했습니다.'],
   TOO_MANY_REQUESTS: [429, '잠시 후 다시 시도해 주세요.'],
   OPERATION_TIMEOUT: [503, '작업 제한 시간을 초과했습니다.'],

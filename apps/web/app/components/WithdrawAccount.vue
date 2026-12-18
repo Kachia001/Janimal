@@ -27,7 +27,11 @@ async function withdraw(event: SubmitEvent) {
   <details class="text-sm text-muted-foreground">
     <summary class="cursor-pointer">회원 탈퇴</summary>
     <form class="mt-4 grid max-w-lg gap-3 rounded-xl border p-5" @submit.prevent="withdraw">
-      <p>계정 정보와 관심 목록은 삭제됩니다. 신청 및 상담 기록과 본문에 작성한 정보는 남습니다.</p>
+      <p>탈퇴 즉시 이메일, 이름, 비밀번호와 계정에 저장한 관심 목록이 삭제됩니다.</p>
+      <p>
+        신청·상담 기록과 본문에 작성한 개인정보는 탈퇴 후에도 남으며, 현재 자동 삭제 기한은
+        없습니다.
+      </p>
       <FormField
         name="currentPassword"
         label="현재 비밀번호"

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { and, eq, gt, isNull, lte, ne } from 'drizzle-orm'
 import { ApplicationError } from '../../../common/errors/app-error'
 import { DatabaseService } from '../../../database/database.service'
-import { sessions, users } from '../../../database/schema'
+import { sessions, signupCodes, users } from '../../../database/schema'
 import type { AuthRepository, ManagedRole } from '../domain/auth.repository'
 
 export const account = {
@@ -17,8 +17,44 @@ export const active = and(isNull(users.withdrawnAt), isNull(users.suspendedAt))
 export class DrizzleAuthRepository implements AuthRepository {
   constructor(private readonly database: DatabaseService) {}
 
-  register(email: string, passwordHash: string, signal: AbortSignal) {
+  issueSignupCode(emailHash: string, codeHash: string, signal: AbortSignal) {
     return this.database.transaction(signal, async (tx) => {
+      const now = Date.now()
+      const expiresAt = new Date(now + 15 * 60_000)
+      await tx.delete(signupCodes).where(lte(signupCodes.expiresAt, new Date(now)))
+      const [issued] = await tx
+        .insert(signupCodes)
+        .values({ emailHash, codeHash, expiresAt })
+        .onConflictDoUpdate({
+          target: signupCodes.emailHash,
+          set: { codeHash, expiresAt },
+          setWhere: lte(signupCodes.expiresAt, new Date(expiresAt.getTime() - 60_000)),
+        })
+        .returning({ emailHash: signupCodes.emailHash })
+      if (!issued) throw new ApplicationError('TOO_MANY_REQUESTS')
+    })
+  }
+
+  register(
+    email: string,
+    passwordHash: string,
+    signal: AbortSignal,
+    verification?: { emailHash: string; codeHash: string },
+  ) {
+    return this.database.transaction(signal, async (tx) => {
+      if (verification) {
+        const [used] = await tx
+          .delete(signupCodes)
+          .where(
+            and(
+              eq(signupCodes.emailHash, verification.emailHash),
+              eq(signupCodes.codeHash, verification.codeHash),
+              gt(signupCodes.expiresAt, new Date()),
+            ),
+          )
+          .returning({ emailHash: signupCodes.emailHash })
+        if (!used) throw new ApplicationError('INVALID_SIGNUP_CODE')
+      }
       const [user] = await tx
         .insert(users)
         .values({ email, passwordHash })

@@ -120,7 +120,18 @@ test('competing approvals close other applications and leave inquiries open', as
   const id = (await request('animals', 201, { name: '두부', species: '고양이' }, admin)).id
   const path = 'animals/' + id + '/requests'
   const first = await request(path, 201, adoption, member)
-  await request(path, 409, { ...adoption, message: '재신청' }, member)
+  const pending = 'requests?type=ADOPTION&status=PENDING&size=1&animalId=' + id
+  assert.equal((await get(pending, 200, member)).total, 1)
+  assert.equal((await get(pending, 200, other)).total, 0)
+  const duplicate = await fetch(base + '/api/' + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + member },
+    body: JSON.stringify(adoption),
+  })
+  assert.equal(duplicate.status, 409)
+  const response = await duplicate.json()
+  assert.equal(response.code, 'DUPLICATE_ADOPTION')
+  assert.equal(response.message, '이미 입양 신청을 접수한 동물입니다.')
   const second = await request(path, 201, adoption, other)
   const question = await request(path, 201, inquiry, other)
   const results = await Promise.all(

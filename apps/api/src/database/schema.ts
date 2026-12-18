@@ -30,6 +30,12 @@ export const users = animalProtect.table('users', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
+export const signupCodes = animalProtect.table('signup_codes', {
+  emailHash: text('email_hash').primaryKey(),
+  codeHash: text('code_hash').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+})
+
 export const sessions = animalProtect.table(
   'sessions',
   {

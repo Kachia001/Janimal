@@ -29,7 +29,8 @@
 
 | 요청                             | 권한                   | 입력과 성공 응답의 `data`                                                                                   |
 | -------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `POST /api/auth/signup`          | 공개                   | JSON `{ email, password }` → 201 `{ id, email, role, displayName }`. 항상 `USER`로 가입합니다.              |
+| `POST /api/auth/signup/code`     | 공개                   | `{ email }` → 200 `{ required }`. 운영에서는 이메일로 가입 인증 코드를 보냅니다.                            |
+| `POST /api/auth/signup`          | 공개                   | JSON `{ email, password, code? }` → 201 `{ id, email, role, displayName }`. 항상 `USER`로 가입합니다.       |
 | `POST /api/auth/login`           | 공개                   | JSON `{ email, password }` → 200 `{ accessToken, expiresAt, user }`.                                        |
 | `GET /api/auth/me`               | 로그인                 | `{ id, email, role, displayName }`                                                                          |
 | `POST /api/auth/logout`          | 로그인                 | 현재 세션만 폐기하고 `{ loggedOut: true }`를 반환합니다.                                                    |
@@ -41,7 +42,9 @@
 
 비밀번호는 12~128자입니다. [Node.js Argon2id](https://nodejs.org/docs/latest-v24.x/api/crypto.html#cryptoargon2algorithm-parameters-callback)에 64 MiB, 3회, 병렬도 1을 사용합니다. 회원마다 새로 생성한 16바이트 salt를 해시와 함께 저장합니다. 32바이트 pepper는 DB와 분리한 `PASSWORD_PEPPER` 환경 변수에서 읽어 Argon2의 `secret`으로 전달합니다. 64자리 16진수가 아니면 비밀번호 처리가 503으로 중단됩니다. [OWASP 비밀번호 저장 지침](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
 
-로그인할 때마다 24시간 유효한 32바이트 임의 토큰을 발급합니다. DB에는 토큰의 SHA-256 해시를 저장합니다. 각 보호 요청에서 현재 역할과 만료 여부를 확인합니다. 최초 최고 관리자는 가입 후 해당 계정의 소유자를 확인하고 루트에서 아래 명령으로 한 번 지정합니다. 이메일 소유권 인증은 아직 제공하지 않습니다.
+`NODE_ENV=production` 또는 `VERCEL_ENV=production`이면 신규 가입에 이메일 인증이 필수입니다. 운영에서는 `SMTP_URL`과 `SMTP_FROM`이 없으면 코드 요청이 503으로 실패합니다. 이메일당 1분에 한 번 코드를 발급하며, 새 코드 발급 시 이전 코드는 무효가 됩니다. DB에는 정규화한 이메일과 코드의 해시만 저장하고, 15분 안에 같은 이메일로 가입할 때 한 번 사용합니다. 만료된 행은 다음 코드 발급 시 정리합니다. 코드가 없거나 일치하지 않으면 계정을 만들지 않습니다. 개발·테스트에서는 `required: false`이고 기존 가입 요청을 그대로 사용할 수 있습니다. 기존 계정의 로그인 조건은 바뀌지 않습니다.
+
+로그인할 때마다 24시간 유효한 32바이트 임의 토큰을 발급합니다. DB에는 토큰의 SHA-256 해시를 저장합니다. 각 보호 요청에서 현재 역할과 만료 여부를 확인합니다. 최초 최고 관리자는 가입 후 해당 계정의 소유자를 확인하고 루트에서 아래 명령으로 한 번 지정합니다.
 
 ```powershell
 pnpm.cmd --filter @animal-protect/api run admin:bootstrap "<가입 응답의 data.id>"

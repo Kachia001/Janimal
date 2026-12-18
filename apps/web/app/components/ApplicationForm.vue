@@ -4,6 +4,23 @@ import { center, feedback } from '~/services/center'
 const site = useSiteStore()
 const account = useAccountStore()
 defineProps<{ action: string }>()
+const checking = ref(true)
+const duplicate = ref(false)
+const checkError = ref('')
+async function checkPending() {
+  if (!site.selected) return
+  checking.value = true
+  checkError.value = ''
+  try {
+    const page = await center.pendingAdoption(account.token, site.selected.id)
+    duplicate.value = page.total > 0
+  } catch (e) {
+    checkError.value = feedback(e)
+  } finally {
+    checking.value = false
+  }
+}
+onMounted(checkPending)
 const { errors, events, validate, error } = useFormValidation({
   household: requiredText('함께 생활할 가족과 주거 환경을 적어 주세요.'),
   care: requiredText('평소 돌봄 계획을 적어 주세요.'),
@@ -30,14 +47,27 @@ async function submit(event: SubmitEvent) {
     await center.submit(account.token, pet.id, site.intent, message)
     if (site.panel === 'apply' && site.selected?.id === pet.id) site.panel = 'success'
   } catch (e) {
-    error.value = feedback(e)
+    if ((e as { data?: { code?: string } }).data?.code === 'DUPLICATE_ADOPTION')
+      duplicate.value = true
+    else error.value = feedback(e)
   } finally {
     site.busy = false
   }
 }
 </script>
 <template>
-  <form novalidate class="grid" v-on="events" @submit.prevent="submit">
+  <p v-if="checking" role="status">신청 내역을 확인하고 있어요.</p>
+  <template v-else-if="checkError">
+    <p role="alert">{{ checkError }}</p>
+    <UiButton @click="checkPending">다시 시도</UiButton>
+  </template>
+  <template v-else-if="duplicate">
+    <p role="status">이미 입양 신청을 접수한 동물입니다.</p>
+    <UiButton as-child class="action">
+      <NuxtLink to="/desktop" @click="site.close">나의 신청 보기</NuxtLink>
+    </UiButton>
+  </template>
+  <form v-else novalidate class="grid" v-on="events" @submit.prevent="submit">
     <FormField
       name="household"
       type="textarea"

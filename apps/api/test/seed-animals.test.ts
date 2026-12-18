@@ -10,6 +10,7 @@ test('demo animals are seeded once and support inquiries and adoption', async ()
   const page = await request('animals?available=true', 200, undefined, undefined, 'GET')
   assert.equal(page.total, 8)
   for (const animal of page.items) {
+    assert.match(animal.description, /입양 신청 테스트용 동물로, 예시 사진을 사용했습니다\./)
     const image = await fetch(base + animal.imageUrl)
     assert.equal(image.status, 200)
     assert.equal(image.headers.get('content-type'), 'image/webp')

@@ -93,7 +93,7 @@ export class DrizzleRequestRepository implements RequestRepository {
           : eq(requests.status, 'PENDING'),
       )
       const [conflict] = await tx
-        .select({ id: requests.id })
+        .select({ status: requests.status })
         .from(requests)
         .where(
           and(
@@ -106,6 +106,8 @@ export class DrizzleRequestRepository implements RequestRepository {
           ),
         )
         .limit(1)
+      if (type === 'ADOPTION' && conflict?.status === 'PENDING')
+        throw new DomainError('DUPLICATE_ADOPTION')
       if (conflict) throw new DomainError('CONFLICT')
       const greetingId = type === 'INQUIRY' ? (await greetingVersion(tx)).id : null
       const [saved] = await tx

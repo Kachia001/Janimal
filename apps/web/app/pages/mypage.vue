@@ -37,7 +37,7 @@ async function leave() {
       비밀번호가 변경되었습니다. 새 비밀번호로 다시 로그인해 주세요.
     </p>
     <p v-else-if="message && !account.member" class="notice" role="status">{{ message }}</p>
-    <AccountGate>
+    <AccountGate message="로그인하면 계정 정보와 활동 내역을 확인할 수 있어요.">
       <ProfileSettings />
       <WithdrawAccount v-if="account.member?.role !== 'SUPER_ADMIN'" />
       <nav aria-label="내 활동">

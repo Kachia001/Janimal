@@ -173,7 +173,9 @@ export const center = {
     visitAt?: string,
     reply?: string,
   ) => call('admin/requests/' + id + '/schedule', token, { stage, visitAt, reply }, 'PATCH'),
-  signup: (input: Credentials) => call<Member>('auth/signup', undefined, input),
+  signupCode: (email: string) =>
+    call<{ required: boolean }>('auth/signup/code', undefined, { email }),
+  signup: (input: Credentials & { code?: string }) => call<Member>('auth/signup', undefined, input),
   login: (input: Credentials) =>
     call<{ accessToken: string; user: Member }>('auth/login', undefined, input),
   me: (token: string) => call<Member>('auth/me', token),
@@ -184,6 +186,11 @@ export const center = {
   logout: (token: string) => call('auth/logout', token, {}),
   submit: (token: string, id: string, type: RequestType, message: string) =>
     call('animals/' + id + '/requests', token, { type, message }),
+  pendingAdoption: (token: string, animalId: string) =>
+    call<Page<Application>>(
+      'requests?type=ADOPTION&status=PENDING&size=1&animalId=' + encodeURIComponent(animalId),
+      token,
+    ),
   applications: (token: string, staff: boolean, page: number, status = '', q = '') =>
     call<Page<Application>>(
       (staff ? 'admin/' : '') +

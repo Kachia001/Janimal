@@ -1,7 +1,12 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import type { SessionResolver } from '../../../common/access.guard'
-import { ApplicationError, DomainError } from '../../../common/errors/app-error'
+import {
+  ApplicationError,
+  DomainError,
+  InfrastructureError,
+} from '../../../common/errors/app-error'
+import { ResetMailer } from '../infrastructure/reset-mailer'
 import { AUTH_REPOSITORY, type AuthRepository, type ManagedRole } from '../domain/auth.repository'
 import { hashPassword, verifyPassword } from './password'
 
@@ -11,11 +16,36 @@ export function digest(token: string) {
 
 @Injectable()
 export class AuthService implements SessionResolver {
-  constructor(@Inject(AUTH_REPOSITORY) private readonly repository: AuthRepository) {}
+  constructor(
+    @Inject(AUTH_REPOSITORY) private readonly repository: AuthRepository,
+    private readonly mailer: ResetMailer,
+  ) {}
 
-  async signup(email: string, password: string, signal: AbortSignal) {
+  private get requiresVerification() {
+    return process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production'
+  }
+
+  async sendSignupCode(email: string, signal: AbortSignal) {
+    if (!this.requiresVerification) return { required: false }
+    this.mailer.ensureConfigured()
+    const token = randomBytes(16).toString('hex')
+    await this.repository.issueSignupCode(digest(email), digest(token), signal)
+    try {
+      await this.mailer.send(email, token, 'signup')
+    } catch (cause) {
+      throw new InfrastructureError('DEPENDENCY_UNAVAILABLE', { cause })
+    }
+    return { required: true }
+  }
+
+  async signup(email: string, password: string, signal: AbortSignal, code?: string) {
+    let verification
+    if (this.requiresVerification) {
+      if (!code) throw new ApplicationError('INVALID_SIGNUP_CODE')
+      verification = { emailHash: digest(email), codeHash: digest(code) }
+    }
     const hash = await hashPassword(password)
-    const account = await this.repository.register(email, hash, signal)
+    const account = await this.repository.register(email, hash, signal, verification)
     if (!account) throw new DomainError('CONFLICT')
     return account
   }

@@ -1,9 +1,9 @@
-import { ApiProperty } from '@nestjs/swagger'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform } from 'class-transformer'
-import { IsEmail, IsIn, IsString, Length, MaxLength } from 'class-validator'
+import { IsEmail, IsIn, IsString, Length, Matches, MaxLength, ValidateIf } from 'class-validator'
 import type { ManagedRole } from '../domain/auth.repository'
 
-class EmailDto {
+export class EmailDto {
   @ApiProperty({ format: 'email' })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
   @IsEmail()
@@ -19,6 +19,11 @@ export class LoginDto extends EmailDto {
 }
 
 export class CredentialsDto extends EmailDto {
+  @ApiPropertyOptional({ writeOnly: true, description: '운영 환경에서 필수인 이메일 인증 코드' })
+  @ValidateIf((_, value) => value !== undefined)
+  @Matches(/^[a-f0-9]{32}$/)
+  code?: string
+
   @ApiProperty({ minLength: 12, maxLength: 128, format: 'password', writeOnly: true })
   @IsString()
   @Length(12, 128)

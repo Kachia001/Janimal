@@ -18,7 +18,7 @@ test('greetings are staff-managed, versioned per inquiry and never counted as re
   const update = (message: string, status = 200, token = admin) =>
     request('admin/chats/greeting', status, { message }, token, 'PATCH')
   const original = await get('chats/greeting')
-  assert.equal(original.message, '안녕하세요 동물보호센터입니다\n무엇을 도와드릴까요?')
+  assert.equal(original.message, '안녕하세요. 포근 동물보호센터입니다.\n무엇을 도와드릴까요?')
   await update('권한 없음', 403, user)
   await update(' \n ', 400)
   await update('가'.repeat(501), 400)

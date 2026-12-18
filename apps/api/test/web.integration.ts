@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -13,6 +14,7 @@ test('Nuxt SSR and proxy connect to an isolated NestJS adoption workflow', async
     env: {
       ...process.env,
       NUXT_API_BASE_URL: base,
+      NUXT_PUBLIC_SOCKET_URL: base,
       NITRO_HOST: '127.0.0.1',
       NITRO_PORT: '0',
       NODE_ENV: 'production',
@@ -62,6 +64,28 @@ test('Nuxt SSR and proxy connect to an isolated NestJS adoption workflow', async
   const response = await fetch(url)
   assert.equal(response.status, 200)
   const html = await response.text()
+  assert.match(html, /<span class="text-primary"[^>]*>가족<\/span>이 되는 순간/)
+  assert.match(html, /전체 보기/)
+  for (const page of [response, myPage, await fetch(url + '/desktop')]) {
+    assert.equal(page.headers.get('x-frame-options'), 'DENY')
+    assert.equal(page.headers.get('x-content-type-options'), 'nosniff')
+    assert.equal(page.headers.get('referrer-policy'), 'strict-origin-when-cross-origin')
+    assert.match(page.headers.get('permissions-policy') ?? '', /camera=\(\)/)
+    const csp = page.headers.get('content-security-policy') ?? ''
+    assert.match(csp, /frame-ancestors 'none'/)
+    assert.ok(csp.includes("connect-src 'self' " + base.replace('http:', 'ws:')))
+    assert.doesNotMatch(csp, /script-src[^;]*'unsafe-inline'/)
+    const pageHtml = page === response ? html : page === myPage ? gated : await page.text()
+    for (const [, source] of pageHtml.matchAll(/<script(?: type="importmap")?>(.*?)<\/script>/gs)) {
+      assert.ok(
+        csp.includes("'sha256-" + createHash('sha256').update(source).digest('base64') + "'"),
+      )
+    }
+  }
+  const cats = await (await fetch(url + '/animals?category=고양이')).text()
+  assert.match(cats, /조건에 맞는 동물이 없어요/)
+  const dogs = await (await fetch(url + '/animals?category=강아지')).text()
+  assert.match(dogs, /<article\b[^]*?테스트용 강아지[^]*?<\/article>/)
   assert.match(html, /테스트용 강아지/)
   assert.ok(html.includes('socketUrl:' + JSON.stringify(base)))
   assert.doesNotMatch(html, /현재 입양 가능한 동물이 없어/)
@@ -112,7 +136,7 @@ test('Nuxt SSR and proxy connect to an isolated NestJS adoption workflow', async
   }
   assert.equal((await api('animals/' + pet.id, admin, { photos: [] }, 'PATCH')).photoCount, 0)
   const greeting = await api('chats/greeting', user)
-  assert.equal(greeting.message, '안녕하세요 동물보호센터입니다\n무엇을 도와드릴까요?')
+  assert.equal(greeting.message, '안녕하세요. 포근 동물보호센터입니다.\n무엇을 도와드릴까요?')
   const first = await api('animals/' + pet.id + '/chat', user, {
     greetingId: greeting.id,
     clientId: crypto.randomUUID(),

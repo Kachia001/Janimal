@@ -50,6 +50,13 @@
       "when": 1797422872818,
       "tag": "0006_unique_request_events",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797581061963,
+      "tag": "0007_signup_codes_and_copy",
+      "breakpoints": true
     }
   ]
 }

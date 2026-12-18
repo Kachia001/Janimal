@@ -17,7 +17,7 @@ import { ThrottlerGuard } from '@nestjs/throttler'
 import { Public, Roles, type AuthenticatedRequest } from '../../../common/access.guard'
 import { RequestSignal } from '../../../common/operation.interceptor'
 import { AuthService } from '../application/auth.service'
-import { CredentialsDto, LoginDto, RoleDto } from './auth.dto'
+import { CredentialsDto, EmailDto, LoginDto, RoleDto } from './auth.dto'
 
 @ApiTags('회원')
 @Controller('auth')
@@ -26,9 +26,18 @@ export class AuthController {
 
   @Public()
   @UseGuards(ThrottlerGuard)
+  @Post('signup/code')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  signupCode(@Body() dto: EmailDto, @RequestSignal() signal: AbortSignal) {
+    return this.auth.sendSignupCode(dto.email, signal)
+  }
+
+  @Public()
+  @UseGuards(ThrottlerGuard)
   @Post('signup')
   signup(@Body() dto: CredentialsDto, @RequestSignal() signal: AbortSignal) {
-    return this.auth.signup(dto.email, dto.password, signal)
+    return this.auth.signup(dto.email, dto.password, signal, dto.code)
   }
 
   @Public()

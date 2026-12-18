@@ -75,6 +75,8 @@ pnpm.cmd --filter @animal-protect/api run db:check
 
 회원가입과 로그인에는 `apps/api/.env`의 `PASSWORD_PEPPER`도 필요합니다. 처음 한 번만 `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`로 별도의 값을 생성하고 안전하게 보관합니다. 이 값이 바뀌면 기존 비밀번호 검증이 실패합니다.
 
+운영 API는 `NODE_ENV=production` 또는 `VERCEL_ENV=production`에서 [신규 가입 이메일 인증](docs/backend.md#회원과-동물-등록)을 요구합니다. 배포 전에 DB 마이그레이션을 적용하고 API의 `SMTP_URL`, `SMTP_FROM`을 설정합니다. 로컬 개발과 테스트에서는 인증 메일 없이 가입할 수 있습니다.
+
 최초 최고 관리자는 가입 후 계정 소유자를 확인하고 아래 명령으로 지정합니다. [API 계약과 요청 예시](docs/backend.md#회원과-동물-등록) 및 [호스팅된 DB 설정](docs/backend.md#supabase-postgresql과-drizzle-orm)을 참고하세요.
 
 ```powershell

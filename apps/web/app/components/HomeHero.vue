@@ -107,8 +107,8 @@ function swipe(e: TouchEvent) {
             </svg>
           </span>
           <br />
-          <span class="text-primary">{{ slide.accent }}</span>
-          {{ slide.end }}
+          <!-- prettier-ignore -->
+          <span><span class="text-primary">{{ slide.accent }}</span>{{ slide.end }}</span>
         </h1>
         <p
           class="mt-4 text-[clamp(16px,1.3vw,20px)] font-medium tracking-[-.035em] text-[#58564e] md:mt-5"

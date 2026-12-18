@@ -10,7 +10,25 @@ const ANIMAL_FILTERS = [
 ]
 
 const props = defineProps<{ preview?: boolean; favorites?: boolean }>()
-const { filter, search, results, demo, error, refresh, status } = useAnimals(props.favorites)
+const route = useRoute()
+const localFilter = ref('전체')
+const filter = computed(() =>
+  props.preview || props.favorites
+    ? localFilter.value
+    : (ANIMAL_FILTERS.find((f) => f.name === route.query.category)?.name ?? '전체'),
+)
+function selectCategory(name: string) {
+  if (props.preview || props.favorites) {
+    localFilter.value = name
+    return
+  }
+  return navigateTo({
+    path: route.path,
+    query: { ...route.query, category: name === '전체' ? undefined : name },
+    hash: route.hash,
+  })
+}
+const { search, results, demo, error, refresh, status } = useAnimals(props.favorites, filter)
 const scheduleSearch = useDebounceFn((value: string) => {
   search.value = value
 }, 280)
@@ -27,9 +45,6 @@ function submitSearch(event: KeyboardEvent) {
   scheduleSearch.cancel()
   search.value = (event.target as HTMLInputElement).value
 }
-const route = useRoute()
-if (!props.preview && !props.favorites)
-  filter.value = ANIMAL_FILTERS.find((f) => f.name === route.query.category)?.name || '전체'
 const count = ref(12)
 const cards = useSlideIn()
 watch([filter, search], () => (count.value = 12))
@@ -52,7 +67,7 @@ watch([filter, search], () => (count.value = 12))
         :to="{ path: '/animals', query: filter === '전체' ? {} : { category: filter } }"
         class="inline-flex items-center gap-2 text-sm font-semibold text-[#595955] hover:text-primary sm:text-base"
       >
-        전체보기
+        전체 보기
         <ArrowRight class="size-4.5" />
       </NuxtLink>
     </div>
@@ -68,7 +83,7 @@ watch([filter, search], () => (count.value = 12))
               ? 'border-foreground bg-foreground text-white'
               : 'border-[#dededb] text-[#535350] hover:bg-muted'
           "
-          @click="filter = item.name"
+          @click="selectCategory(item.name)"
         >
           <component :is="item.icon" class="size-4 sm:size-4.75" :stroke-width="1.8" />
           {{ item.name }}
@@ -78,6 +93,7 @@ watch([filter, search], () => (count.value = 12))
         <Search class="absolute top-3 left-4 size-5 text-muted-foreground" />
         <UiInput
           type="search"
+          name="search"
           aria-label="이름, 품종 검색"
           class="h-11 rounded-full pl-11"
           placeholder="이름이나 품종을 검색하세요"
