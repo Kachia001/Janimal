@@ -1,10 +1,15 @@
 <script setup lang="ts">
+import { computed, ref, onMounted, nextTick, watch } from 'vue'
+import { useConversation } from '~/composables/useConversation'
+import { ACTIVE_CHAT_STATUSES } from '~/utils/applications'
+import { center, feedback, useAccountStore } from '~/services/workspace'
 import { ArrowUp, ArrowDown, ChevronLeft, LoaderCircle } from '@lucide/vue'
-import { center, feedback, type ChatMessage, type ChatRoom } from '~/services/center'
+import type { ChatMessage, ChatRoom } from '~/services/center'
+import ChatHandler from './ChatHandler.vue'
 
 const SUGGESTED_QUESTIONS = ['성격은 어떤가요?', '언제 만날 수 있나요?']
 
-const props = defineProps<{ room: ChatRoom; staff?: boolean }>()
+const props = defineProps<{ room: ChatRoom; staff?: boolean; standalone?: boolean }>()
 const emit = defineEmits<{ back: []; started: [message: ChatMessage]; refresh: [] }>()
 const draft = defineModel<string>('draft', { default: '' })
 const account = useAccountStore()
@@ -18,6 +23,7 @@ const {
   sending,
   loading,
   atBottom,
+  isOutgoing,
   send,
   sync,
 } = useConversation(
@@ -25,6 +31,7 @@ const {
   draft,
   (m) => emit('started', m),
   () => emit('refresh'),
+  props.standalone,
 )
 const log = ref<HTMLElement>()
 const composer = ref<HTMLTextAreaElement>()
@@ -96,6 +103,7 @@ async function cancel() {
   <div class="relative flex min-h-0 min-w-0 flex-col bg-[#f8f6f2]">
     <div class="flex items-center gap-3 border-b bg-white px-3 py-4 sm:px-6">
       <button
+        v-if="!standalone"
         class="shrink-0 rounded-full p-1 hover:bg-muted md:hidden"
         aria-label="채팅 목록"
         @click="emit('back')"
@@ -111,9 +119,14 @@ async function cancel() {
         <p class="truncate text-sm text-muted-foreground">
           {{ staff ? room.contact : '상담 동물 · ' + room.animalName }}
         </p>
+        <ChatHandler v-if="staff && room.handler" :handler="room.handler" />
       </div>
       <button
-        v-if="room.id && (staff ? room.status === 'ANSWERED' : room.status === 'PENDING')"
+        v-if="
+          room.id &&
+          room.canManage !== false &&
+          (staff ? room.status === 'ANSWERED' : room.status === 'PENDING')
+        "
         class="text-xs text-muted-foreground hover:underline"
         @click="confirming = true"
       >
@@ -141,6 +154,7 @@ async function cancel() {
       </button>
       <ChatMessages
         :messages="messages"
+        :is-outgoing="isOutgoing"
         :contact="room.contact"
         :read-through="room.readThrough"
         :staff="staff"
@@ -175,8 +189,15 @@ async function cancel() {
         {{ error }}
         <button v-if="room.id" class="underline" @click="retry">다시 불러오기</button>
       </p>
+      <p
+        v-if="active && room.canManage === false"
+        class="py-2 text-center text-sm text-muted-foreground"
+      >
+        읽기 전용 ·
+        {{ room.handler ? '담당 관리자만 답변할 수 있습니다.' : '본인이 신청한 문의입니다.' }}
+      </p>
       <form
-        v-if="active"
+        v-else-if="active"
         class="flex items-end gap-2 rounded-2xl border bg-white p-1.5 focus-within:border-primary/70"
         @submit.prevent="send"
       >

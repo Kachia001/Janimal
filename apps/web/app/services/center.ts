@@ -49,6 +49,9 @@ export interface ChatGreeting {
   message: string
 }
 export interface ChatRoom {
+  applicantId?: string
+  handler?: Pick<Member, 'displayName' | 'email'> | null
+  canManage?: boolean
   greeting?: ChatGreeting
   id: string
   animalId: string

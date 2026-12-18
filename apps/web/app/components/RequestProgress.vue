@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { center, feedback, type Application, type Progress } from '~/services/center'
+import { onMounted, ref } from 'vue'
+import { center, feedback, useAccountStore } from '~/services/workspace'
+import type { Application, Progress } from '~/services/center'
 import { progressLabel } from '~/utils/applications'
 const props = defineProps<{ item: Application; staff?: boolean }>()
 const account = useAccountStore()

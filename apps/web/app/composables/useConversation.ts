@@ -1,26 +1,30 @@
-import type { Socket } from 'socket.io-client'
-import { useDocumentVisibility } from '@vueuse/core'
-import { center, feedback, type ChatMessage, type ChatRoom } from '~/services/center'
+import { onMounted, onBeforeUnmount, ref, watch, type Ref } from 'vue'
+import { center, feedback, useAccountStore, useChatEvents } from '~/services/workspace'
+import { useDocumentVisibility, useWindowFocus } from '@vueuse/core'
+import type { ChatMessage, ChatRoom } from '~/services/center'
 
 export function useConversation(
   room: () => ChatRoom,
   draft: Ref<string>,
   started: (message: ChatMessage) => void,
   refresh: () => void,
+  requireFocus = false,
 ) {
   const account = useAccountStore()
   const token = account.token
   const self = account.member!.id
-  const { id, animalId } = room()
-  const socketUrl = useRuntimeConfig().public.socketUrl
+  const { id, animalId, applicantId } = room()
+  // In the staff view all agents' messages belong on the center's side.
+  const isOutgoing = (senderId: string) =>
+    applicantId ? senderId !== applicantId : senderId === self
   const visibility = useDocumentVisibility()
+  const focused = requireFocus ? useWindowFocus() : ref(true)
   const messages = ref<ChatMessage[]>([])
   const greeting = ref(room().greeting)
   const error = ref('')
   const sending = ref(false)
   const loading = ref(!!id)
   const atBottom = ref(true)
-  let socket: Socket | undefined
   let stopped = false
   let fetching = false
   let queued = false
@@ -44,8 +48,10 @@ export function useConversation(
   let pending: { id: string; body: string } | undefined
   let readThrough = 0
   async function markRead() {
-    if (stopped || !atBottom.value || visibility.value !== 'visible' || !id) return
-    const last = messages.value.findLast((m) => m.senderId !== self && !m.readAt)
+    if (stopped || !focused.value || !atBottom.value || visibility.value !== 'visible' || !id)
+      return
+    if (room().canManage === false) return
+    const last = messages.value.findLast((m) => !isOutgoing(m.senderId) && !m.readAt)
     if (!last || last.id <= readThrough) return
     readThrough = last.id
     try {
@@ -56,7 +62,7 @@ export function useConversation(
       error.value = feedback(e)
     }
   }
-  watch([visibility, atBottom], () => void markRead())
+  watch([visibility, atBottom, focused, () => room().canManage], () => void markRead())
   // Fetch by cursor after every join or notification to cover missed events.
   async function sync() {
     if (stopped || !id) return
@@ -90,7 +96,7 @@ export function useConversation(
   }
   async function send() {
     const body = draft.value.trim()
-    if (!body || sending.value || stopped) return
+    if (!body || sending.value || stopped || room().canManage === false) return
     sending.value = true
     error.value = ''
     try {
@@ -120,31 +126,23 @@ export function useConversation(
       if (last > cursor) void sync()
     },
   )
-  onMounted(async () => {
-    if (!id) return
-    void sync()
-    const { io } = await import('socket.io-client')
-    if (stopped) return
-    socket = io(socketUrl, { transports: ['websocket'], auth: { token } })
-    socket.on('connect', () => socket?.emit('chat:join', { requestId: id }, sync))
-    socket.on('chat:closed', refresh)
-    socket.on('chat:message', () => {
-      void sync()
-      refresh()
-    })
-    socket.on('chat:read', ({ readerId, throughId, readAt }) => {
-      if (readerId === self) return
+  onMounted(() => void sync())
+  useChatEvents(id, token, {
+    sync,
+    refresh,
+    read({ readerId, throughId, readAt }) {
+      if (isOutgoing(readerId)) return
       for (const message of messages.value) {
-        if (message.id <= throughId && message.senderId === self && !message.readAt)
+        if (message.id <= throughId && isOutgoing(message.senderId) && !message.readAt)
           message.readAt = readAt
       }
-    })
+    },
   })
   onBeforeUnmount(() => {
     stopped = true
-    socket?.disconnect()
   })
   return {
+    isOutgoing,
     older,
     loadingOlder,
     hasOlder,

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { PawPrint } from '@lucide/vue'
+import { animalImage } from '~/services/workspace'
 import { ref } from 'vue'
 defineProps<{ id: string }>()
 const broken = ref('')
@@ -10,7 +11,7 @@ const broken = ref('')
   >
     <img
       v-if="broken !== id"
-      :src="'/api/animals/' + id + '/image'"
+      :src="animalImage(id)"
       loading="lazy"
       class="size-full object-cover"
       alt=""

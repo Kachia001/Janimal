@@ -2,8 +2,13 @@
 import { PawPrint } from '@lucide/vue'
 import type { ChatMessage } from '~/services/center'
 import { chatDay, chatTime } from '~/utils/chatTime'
-defineProps<{ messages: ChatMessage[]; contact: string; readThrough: number; staff?: boolean }>()
-const account = useAccountStore()
+defineProps<{
+  messages: ChatMessage[]
+  contact: string
+  readThrough: number
+  staff?: boolean
+  isOutgoing: (senderId: string) => boolean
+}>()
 </script>
 <template>
   <div v-if="messages[0]" class="mb-5 text-center">
@@ -21,7 +26,7 @@ const account = useAccountStore()
         {{ chatDay(item.createdAt) }}
       </time>
     </div>
-    <div v-if="item.senderId === account.member?.id" class="mt-3 flex items-end justify-end gap-2">
+    <div v-if="isOutgoing(item.senderId)" class="mt-3 flex items-end justify-end gap-2">
       <span class="shrink-0 pb-0.5 text-right text-[11px] text-muted-foreground">
         <span
           v-if="!item.readAt && item.id > readThrough"

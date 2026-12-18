@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { RefreshCw, MessageCircle, ChevronRight } from '@lucide/vue'
-import { center, feedback, type Application, type Decision } from '~/services/center'
-import { progressLabel } from '~/utils/applications'
+import { ref, onMounted } from 'vue'
+import { center, feedback, useAccountStore, useRequestContext } from '~/services/workspace'
+import { APPLICATION_LABELS, ACTIVE_ADOPTION_STATUSES } from '~/utils/applications'
+import { useSlideIn } from '~/composables/useSlideIn'
+import type { Application, Decision } from '~/services/center'
 
 const DECISION_LABELS = { ...APPLICATION_LABELS, REVIEW: '서류 검토', VISIT: '방문 예약' }
 const DECISION_EXPLANATIONS = {
@@ -14,13 +17,17 @@ const DECISION_EXPLANATIONS = {
   ANSWERED: '답변을 전달합니다.',
 }
 
-const props = defineProps<{ staff?: boolean }>()
+const props = withDefaults(
+  defineProps<{ staff?: boolean; listOnly?: boolean; detailId?: string }>(),
+  { detailId: '' },
+)
+const emit = defineEmits<{ open: [id: string]; history: [email: string] }>()
 const account = useAccountStore()
-const route = useRoute()
+const context = useRequestContext()
 const filter = ref('')
 const q = ref('')
 const revision = ref(0)
-const initialOpen = typeof route.query.request === 'string' ? [route.query.request] : []
+const initialOpen = [props.detailId || context.initial || ''].filter(Boolean)
 const page = ref(1)
 const pages = ref(0)
 const busy = ref(false)
@@ -36,6 +43,11 @@ async function load(target = page.value): Promise<void> {
   busy.value = true
   error.value = ''
   try {
+    if (props.detailId) {
+      list.value = [await center.request(account.token, props.detailId)]
+      revision.value++
+      return
+    }
     const result = await center.applications(
       account.token,
       !!props.staff,
@@ -91,13 +103,20 @@ async function resolve(event: SubmitEvent) {
     else await center.decide(account.token, item.id, status, reply || undefined)
     confirming.value = false
     await load()
-    await refreshNuxtData('animals')
+    await context.refresh()
   } catch (e) {
     decisionError.value = feedback(e)
   } finally {
     busy.value = false
   }
 }
+function history(email: string) {
+  if (props.detailId) return emit('history', email)
+  q.value = email
+  filter.value = ''
+  void load(1)
+}
+defineExpose({ load, history })
 onMounted(() => load())
 </script>
 <template>
@@ -118,7 +137,7 @@ onMounted(() => load())
     </NuxtLink>
     <div class="flex items-center justify-between">
       <h2 class="text-xl font-bold">
-        {{ staff ? '전체 입양 신청' : '입양 신청 내역' }}
+        {{ detailId ? '입양 신청 상세' : staff ? '전체 입양 신청' : '입양 신청 내역' }}
       </h2>
       <UiButton
         variant="ghost"
@@ -130,7 +149,7 @@ onMounted(() => load())
         <RefreshCw :class="busy ? 'animate-spin' : ''" />
       </UiButton>
     </div>
-    <form v-if="staff" class="flex flex-wrap gap-2" @submit.prevent="load(1)">
+    <form v-if="staff && !detailId" class="flex flex-wrap gap-2" @submit.prevent="load(1)">
       <UiInput
         v-model="q"
         type="search"
@@ -166,8 +185,20 @@ onMounted(() => load())
         <NuxtLink to="/animals">입양 동물 만나기</NuxtLink>
       </UiButton>
     </div>
+    <div v-if="listOnly" class="divide-y">
+      <button
+        v-for="item in list"
+        :key="item.id"
+        type="button"
+        class="flex w-full items-center gap-3 rounded-xl px-4 py-5 text-left hover:bg-muted"
+        @click="emit('open', item.id)"
+      >
+        <ApplicationSummary :item="item" staff />
+        <ChevronRight class="size-4 text-muted-foreground" />
+      </button>
+    </div>
     <UiAccordion
-      v-if="list.length"
+      v-else-if="list.length"
       :key="page"
       :default-value="page === 1 ? initialOpen : []"
       type="multiple"
@@ -183,18 +214,11 @@ onMounted(() => load())
         :value="item.id"
         class="rounded-2xl border px-5 last:border-b"
       >
-        <UiAccordionTrigger class="items-center gap-3 py-5 font-normal hover:no-underline">
-          <span class="min-w-0 flex-1">
-            <strong class="block text-lg">{{ item.animalName }} · 입양 신청</strong>
-            <span class="text-sm text-muted-foreground">
-              {{ item.createdAt.slice(0, 10) }} {{ staff ? item.applicantEmail : '' }}
-            </span>
-          </span>
-          <span
-            class="shrink-0 rounded-full bg-secondary px-3 py-1 text-sm font-semibold text-secondary-foreground"
-          >
-            {{ progressLabel(item) }}
-          </span>
+        <div v-if="detailId" class="flex items-center gap-3 py-5">
+          <ApplicationSummary :item="item" staff />
+        </div>
+        <UiAccordionTrigger v-else class="items-center gap-3 py-5 font-normal hover:no-underline">
+          <ApplicationSummary :item="item" :staff="staff" />
         </UiAccordionTrigger>
         <UiAccordionContent class="pb-5 text-base">
           <div class="grid gap-4 border-t pt-4" @keydown.up.down.home.end.stop>
@@ -209,13 +233,7 @@ onMounted(() => load())
               v-if="staff"
               variant="ghost"
               class="justify-self-start"
-              @click="
-                () => {
-                  q = item.applicantEmail
-                  filter = ''
-                  load(1)
-                }
-              "
+              @click="history(item.applicantEmail)"
             >
               이 신청자의 입양 이력 검색
             </UiButton>
