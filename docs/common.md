@@ -8,7 +8,7 @@ Node.js 24와 pnpm 워크스페이스에 Turborepo를 연결했습니다. `pnpm-
 apps/
   web/         Nuxt 사용자·관리자 웹
   api/         NestJS REST·Socket.IO 서버
-  desktop/     Nuxt의 /desktop을 여는 Electron 앱
+  desktop/     Windows 관리자용 Electron 앱과 Vue 화면
 docs/
   frontend.md
   backend.md
@@ -35,12 +35,12 @@ docs/
 1. 루트에 `turbo`와 `turbo.json`을 추가했습니다. pnpm 버전은 `packageManager`에 명시하고 루트 `pnpm-lock.yaml` 하나로 워크스페이스를 설치합니다. [저장소 구조](https://turborepo.dev/docs/crafting-your-repository/structuring-a-repository)
 2. `pnpm.cmd run dev`는 웹과 API 개발 서버를 실행합니다. `dev`는 장기 실행 작업이라 캐시를 끄고 기존 개발 환경 변수를 전달합니다. `pnpm.cmd run build`는 `^build`로 의존 패키지의 빌드를 먼저 실행하며, NestJS `dist`와 Nuxt `.output` 또는 `.vercel/output`을 캐시합니다. 개별 앱 빌드는 `--filter`로 범위를 정합니다. [태스크 설정](https://turborepo.dev/docs/crafting-your-repository/configuring-tasks)
 3. 두 서버가 실행 중일 때 `pnpm.cmd run check:connections`로 REST와 WebSocket 연결을 확인합니다. DB 연결은 [로컬 DB 설정](../README.md#supabase-데이터베이스)에 따라 별도로 확인합니다.
-4. Electron은 웹 서버를 켠 뒤 `pnpm.cmd run dev:desktop`으로 별도 실행합니다. 현재 루트 빌드 대상은 웹과 API입니다.
+4. Electron은 API 서버를 켠 뒤 `pnpm.cmd run dev:desktop`으로 별도 실행합니다. 루트 빌드에는 데스크톱 Vue 화면도 포함됩니다. [Windows 앱 실행과 테스트](electron.md)를 참고하세요.
 5. `pnpm.cmd run test:api`는 임시 포트에서 NestJS 통합 테스트를 실행합니다. 개발 서버와 DB를 먼저 실행할 필요가 없습니다.
 
 ## 다음 단계
 
-- 공용 계약과 API 클라이언트를 연결하고 Electron 전용 Vue renderer의 개발·빌드 명령을 구성합니다.
+- 현재 전용 Vue 화면에서 재사용 중인 웹 컴포넌트와 API 계약을 공용 패키지로 분리합니다.
 - Vercel의 웹과 API 프로젝트가 저장소 루트 잠금 파일과 공용 패키지를 포함해 빌드되는지 확인합니다. Windows 설치 파일은 Electron 패키징으로 검증합니다. [Vercel 모노레포 설정](https://vercel.com/docs/monorepos)
 
 ## 작업에 첨부할 문서

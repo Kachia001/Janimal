@@ -2,12 +2,12 @@
 
 Nuxt 4 웹, NestJS API, Windows용 Electron 앱을 pnpm 워크스페이스와 Turborepo로 관리합니다. Nuxt의 Nitro 서버는 웹 SSR과 서버 라우트를 담당하고, 회원·동물·문의·입양 신청 데이터와 권한은 NestJS에서 관리하는 구조입니다.
 
-| 워크스페이스                 | 제공 기능                                                                                                    |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `apps/web` 사용자 (`/`)      | 센터 소개, 회원가입·탈퇴·비밀번호 복구, 동물 탐색·관심 목록, 1:1 문의, 입양 신청·이력·알림                   |
-| `apps/web` 관리자 (`/admin`) | 동물·사진 관리, 상담 종료, 입양 심사·방문 예약·승인 취소·인도 완료                                           |
-| `apps/desktop` (`/desktop`)  | Windows 앱에서 사용자용 1:1 문의와 입양 신청 화면에 바로 접근. Electron이 같은 Nuxt 웹의 전용 경로를 엽니다. |
-| `apps/api`                   | NestJS REST API, Socket.IO 게이트웨이, Drizzle ORM과 Supabase PostgreSQL 연결                                |
+| 워크스페이스                 | 제공 기능                                                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `apps/web` 사용자 (`/`)      | 센터 소개, 회원가입·탈퇴·비밀번호 복구, 동물 탐색·관심 목록, 1:1 문의, 입양 신청·이력·알림            |
+| `apps/web` 관리자 (`/admin`) | 동물·사진 관리, 상담 종료, 입양 심사·방문 예약·승인 취소·인도 완료                                    |
+| `apps/desktop` 관리자        | [Windows용 Electron 앱](docs/electron.md)에서 1:1 문의 응대, 새 메시지 팝업, 입양 심사와 독립 상세 창 |
+| `apps/api`                   | NestJS REST API, Socket.IO 게이트웨이, Drizzle ORM과 Supabase PostgreSQL 연결                         |
 
 NestJS의 [회원가입·로그인·권한 관리와 동물 등록 API](docs/backend.md#회원과-동물-등록), [동물 조회·문의·입양 신청 API](docs/backend.md#동물-선택과-문의입양-신청)를 사용할 수 있습니다. 관리자는 접수함에서 답변과 입양 심사를 처리합니다. [웹 화면 구성과 테스트 방법](docs/frontend.md)에서 Nuxt와 API의 연결 방식을 확인할 수 있습니다. [회원·동물 관리, 실시간 채팅, 알림, 입양 이력과 통계 API](docs/operations.md)도 구현했습니다. 비밀번호 재설정에는 `SMTP_URL`과 `SMTP_FROM`이 필요합니다.
 
@@ -24,22 +24,22 @@ pnpm.cmd run dev
 
 - 사용자 웹 `http://127.0.0.1:3000/`
 - 관리자 웹 `http://127.0.0.1:3000/admin`
-- 나의 신청 및 Electron 시작 화면 `http://127.0.0.1:3000/desktop`
+- 나의 신청 웹 화면 `http://127.0.0.1:3000/desktop`
 - NestJS 상태 API `http://127.0.0.1:4000/api/health`
 - DB 연결을 포함한 준비 상태 `http://127.0.0.1:4000/api/health/ready` (DB 미설정 시 503)
 
 루트에서 `pnpm.cmd run test:api`로 DB 없이 백엔드 통합 테스트를 실행합니다. 개발용 Swagger는 `apps/api/.env`에서 `SWAGGER_ENABLED=true`로 설정하고 API를 재시작한 뒤 [Swagger UI](http://127.0.0.1:4000/api/docs)에서 확인합니다.
 
-개발 서버를 실행한 상태에서 별도 터미널로 아래 명령을 실행합니다. Electron은 처음 실행할 때 실행 파일을 내려받습니다.
+개발 서버를 실행한 상태에서 별도 터미널로 아래 명령을 실행합니다. Electron은 API만 실행 중이어도 사용할 수 있습니다. `pnpm.cmd run package:desktop`으로 Windows 실행 폴더를 만들 수 있습니다.
 
 ```powershell
 pnpm.cmd run check:connections
 pnpm.cmd run dev:desktop
 ```
 
-`check:connections`는 NestJS REST 응답, Nuxt의 Nitro 라우트를 거친 REST 응답, Socket.IO의 WebSocket 연결과 `health:ping` 응답을 확인합니다. `pnpm.cmd run dev:web`과 `pnpm.cmd run dev:api`는 각각 하나의 개발 서버를 실행합니다. `pnpm.cmd run build`는 Turborepo로 Nuxt와 NestJS를 빌드하고, 단독 빌드는 `pnpm.cmd run build --filter=@animal-protect/web`처럼 앱을 지정합니다.
+`check:connections`는 NestJS REST 응답, Nuxt의 Nitro 라우트를 거친 REST 응답, Socket.IO의 WebSocket 연결과 `health:ping` 응답을 확인합니다. `pnpm.cmd run dev:web`과 `pnpm.cmd run dev:api`는 각각 하나의 개발 서버를 실행합니다. `pnpm.cmd run build`는 Turborepo로 Nuxt, NestJS와 데스크톱 화면을 빌드하고, 단독 빌드는 `pnpm.cmd run build --filter=@animal-protect/web`처럼 앱을 지정합니다.
 
-기본 주소로 웹과 API를 실행하고 연결을 진단할 때는 `.env`가 필요 없습니다. 웹이나 API 주소를 바꿀 때는 해당 앱의 `.env.example`을 같은 폴더의 `.env`로 복사하고 수정합니다. Electron에서 다른 웹 주소를 쓰려면 실행 전에 PowerShell에서 `$env:DESKTOP_WEB_URL = 'https://웹-배포-도메인'`으로 설정합니다.
+기본 주소로 웹과 API를 실행하고 연결을 진단할 때는 `.env`가 필요 없습니다. 웹이나 API 주소를 바꿀 때는 해당 앱의 `.env.example`을 같은 폴더의 `.env`로 복사하고 수정합니다. Electron에서 다른 API 서버를 쓰려면 실행 전에 PowerShell에서 `$env:DESKTOP_API_URL = 'https://api.example.org'`로 설정합니다.
 
 ## 린트와 포맷
 
@@ -85,7 +85,7 @@ pnpm.cmd --filter @animal-protect/api run admin:bootstrap "<가입 응답의 dat
 
 관리자는 동물당 사진을 최대 5장까지 올릴 수 있습니다. 서버는 검증한 사진을 WebP로 변환해 PostgreSQL에 저장합니다. 사진이 없는 경우를 위해 동물을 등록할 때 [기본 이미지](apps/api/assets/animals/README.md) 중에서 종류에 맞는 한 장을 무작위로 골라 파일명을 DB에 저장합니다. 서버의 로컬 파일 시스템에는 사진을 쓰지 않습니다. 배포 후에는 사진이 없는 동물의 `imageUrl`에서 기본 WebP 이미지가 반환되는지 확인합니다.
 
-같은 저장소를 두 Vercel 프로젝트에 연결하고 각 프로젝트의 Node.js 버전을 `24.x`로 설정합니다. 웹과 API는 배포 URL이 각각 생깁니다. Electron은 Windows에서 실행하고, 배포된 웹의 `/desktop`을 엽니다. [Vercel 모노레포 설정](https://vercel.com/docs/monorepos)
+같은 저장소를 두 Vercel 프로젝트에 연결하고 각 프로젝트의 Node.js 버전을 `24.x`로 설정합니다. 웹과 API는 배포 URL이 각각 생깁니다. Windows용 Electron 앱은 번들된 화면을 열고 API에 직접 연결합니다. [Vercel 모노레포 설정](https://vercel.com/docs/monorepos)
 
 | 프로젝트 | Root Directory | Framework Preset | 환경 변수                                                                               |
 | -------- | -------------- | ---------------- | --------------------------------------------------------------------------------------- |
