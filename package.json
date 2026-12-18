@@ -11,6 +11,8 @@
     "dev:web": "turbo run dev --env-mode=loose --filter=@animal-protect/web",
     "dev:api": "turbo run dev --env-mode=loose --filter=@animal-protect/api",
     "dev:desktop": "pnpm --filter @animal-protect/desktop run dev",
+    "package:desktop": "pnpm --filter @animal-protect/desktop run package:win",
+    "test:desktop": "pnpm --filter @animal-protect/desktop run test && pnpm --filter @animal-protect/desktop run build && pnpm --filter @animal-protect/api exec node --require ts-node/register test/desktop.integration.ts",
     "build": "turbo run build",
     "lint": "pnpm --filter @animal-protect/web exec nuxt prepare && eslint . --max-warnings 0",
     "lint:fix": "pnpm run lint --fix",

@@ -39,6 +39,10 @@ export default defineConfig(
     extends: [tseslint.configs.recommended],
   },
   {
+    files: ['apps/desktop/renderer/**/*.{ts,vue}'],
+    languageOptions: { globals: globals.browser },
+  },
+  {
     files: ['apps/web/app/**/*.{js,ts,vue}'],
     languageOptions: {
       globals: {

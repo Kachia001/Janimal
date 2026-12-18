@@ -1,0 +1,5 @@
+{
+  "extends": "../web/.nuxt/tsconfig.app.json",
+  "include": ["../web/.nuxt/nuxt.d.ts", "renderer/**/*.ts", "renderer/**/*.vue"],
+  "vueCompilerOptions": { "plugins": [] }
+}
