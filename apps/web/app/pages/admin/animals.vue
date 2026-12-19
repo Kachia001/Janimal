@@ -81,18 +81,18 @@ onMounted(() => load())
         새 동물 등록
       </UiButton>
     </div>
-    <form class="flex flex-wrap gap-2" @submit.prevent="load()">
+    <form class="@container flex flex-wrap gap-2" role="search" @submit.prevent="load()">
       <UiInput
         v-model="q"
         type="search"
         maxlength="80"
         placeholder="이름, 품종 또는 종류 검색"
         aria-label="동물 검색"
-        class="min-w-40 flex-1"
+        class="h-11 rounded-xl @md:h-10 @md:flex-1"
       />
       <select
         v-model="available"
-        class="rounded-lg border px-3 text-sm"
+        class="h-11 min-w-0 flex-1 rounded-xl border px-3 text-base @md:h-10 @md:flex-none md:text-sm"
         aria-label="입양 가능 여부"
         :disabled="busy"
         @change="load()"
@@ -101,7 +101,12 @@ onMounted(() => load())
         <option value="true">입양 가능</option>
         <option value="false">입양 마감</option>
       </select>
-      <UiButton :disabled="busy" variant="outline">
+      <UiButton
+        type="submit"
+        variant="outline"
+        class="h-11 min-w-22 rounded-xl @md:h-10"
+        :disabled="busy"
+      >
         <Search />
         검색
       </UiButton>
@@ -168,14 +173,16 @@ onMounted(() => load())
       "
     >
       <UiDialogContent
-        class="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
+        class="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:max-w-2xl"
         :show-close-button="!busy"
       >
-        <UiDialogHeader>
+        <UiDialogHeader class="px-6 pt-6">
           <UiDialogTitle>{{ editing ? '동물 정보 수정' : '새 동물 등록' }}</UiDialogTitle>
           <UiDialogDescription>이름과 종류를 확인하고 사진을 추가하세요.</UiDialogDescription>
         </UiDialogHeader>
-        <AnimalRegistration v-if="open" :animal="editing" @saved="saved" @busy="busy = $event" />
+        <div class="overflow-y-auto overscroll-contain p-6 pt-4">
+          <AnimalRegistration v-if="open" :animal="editing" @saved="saved" @busy="busy = $event" />
+        </div>
       </UiDialogContent>
     </UiDialog>
     <UiDialog

@@ -139,7 +139,7 @@ function swipe(e: TouchEvent) {
             v-for="by in SLIDE_DIRECTIONS"
             :key="by"
             :aria-label="by === 1 ? '다음 슬라이드' : '이전 슬라이드'"
-            class="grid size-[34px] place-items-center rounded-full border border-black/20 hover:bg-white"
+            class="grid size-10 place-items-center rounded-full border border-black/20 hover:bg-white lg:size-[34px]"
             @click="move(by)"
           >
             <component :is="by === 1 ? ChevronRight : ChevronLeft" class="size-[18px]" />
@@ -275,7 +275,7 @@ function swipe(e: TouchEvent) {
     left: 0;
     border-radius: 99px;
     background: #fffdf2eb;
-    padding: 5px 9px 5px 14px;
+    padding: 2px 4px 2px 14px;
     gap: 7px;
     font-size: 12px;
   }
@@ -288,8 +288,6 @@ function swipe(e: TouchEvent) {
   }
   .controls button {
     border: 0;
-    width: 28px;
-    height: 28px;
   }
 }
 @media (max-width: 360px) {

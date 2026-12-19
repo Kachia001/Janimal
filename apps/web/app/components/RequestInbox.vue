@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RefreshCw, MessageCircle, ChevronRight } from '@lucide/vue'
+import { RefreshCw, MessageCircle, ChevronRight, Search } from '@lucide/vue'
 import { ref, onMounted } from 'vue'
 import { center, feedback, useAccountStore, useRequestContext } from '~/services/workspace'
 import { APPLICATION_LABELS, ACTIVE_ADOPTION_STATUSES } from '~/utils/applications'
@@ -149,18 +149,23 @@ onMounted(() => load())
         <RefreshCw :class="busy ? 'animate-spin' : ''" />
       </UiButton>
     </div>
-    <form v-if="staff && !detailId" class="flex flex-wrap gap-2" @submit.prevent="load(1)">
+    <form
+      v-if="staff && !detailId"
+      class="@container flex flex-wrap gap-2"
+      role="search"
+      @submit.prevent="load(1)"
+    >
       <UiInput
         v-model="q"
         type="search"
         placeholder="동물 이름 또는 신청자 이메일"
         maxlength="254"
-        class="min-w-40 flex-1"
+        class="h-11 rounded-xl @md:h-10 @md:flex-1"
         aria-label="신청 검색"
       />
       <select
         v-model="filter"
-        class="rounded-lg border px-3 text-sm"
+        class="h-11 min-w-0 flex-1 rounded-xl border px-3 text-base @md:h-10 @md:flex-none md:text-sm"
         aria-label="심사 상태"
         :disabled="busy"
         @change="load(1)"
@@ -173,7 +178,15 @@ onMounted(() => load())
         <option value="CANCELLED">취소</option>
         <option value="CLOSED">마감</option>
       </select>
-      <UiButton variant="outline" :disabled="busy">검색</UiButton>
+      <UiButton
+        type="submit"
+        variant="outline"
+        class="h-11 min-w-22 rounded-xl @md:h-10"
+        :disabled="busy"
+      >
+        <Search />
+        검색
+      </UiButton>
     </form>
     <p v-if="error" class="text-destructive" role="alert">{{ error }}</p>
     <div
@@ -212,7 +225,7 @@ onMounted(() => load())
         :ref="requests"
         as="article"
         :value="item.id"
-        class="rounded-2xl border px-5 last:border-b"
+        class="rounded-2xl border px-3 last:border-b sm:px-5"
       >
         <div v-if="detailId" class="flex items-center gap-3 py-5">
           <ApplicationSummary :item="item" staff />

@@ -89,7 +89,7 @@ watch([filter, search], () => (count.value = 12))
           {{ item.name }}
         </button>
       </div>
-      <label v-if="!preview" class="relative w-full sm:w-72">
+      <label v-if="!preview" class="relative w-full lg:w-72">
         <Search class="absolute top-3 left-4 size-5 text-muted-foreground" />
         <UiInput
           type="search"

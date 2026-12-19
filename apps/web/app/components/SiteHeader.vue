@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Bell, Heart, Menu, MessageCircle, PawPrint, UserRound, X } from '@lucide/vue'
+import { useEventListener, useMediaQuery } from '@vueuse/core'
 
 const COUNT_BADGE_CLASS =
-  'absolute -top-1 -right-1.5 min-w-4.5 rounded-full bg-primary px-1 text-center text-[11px] leading-4.5 font-bold text-white tabular-nums ring-2 ring-white'
+  'absolute top-0 right-0 min-w-4.5 rounded-full bg-action px-1 text-center text-[11px] leading-4.5 font-bold text-white tabular-nums ring-2 ring-white lg:-top-1 lg:-right-1.5'
 const NAV_LINKS = [
   { to: '/about', label: '센터 소개' },
   { to: '/animals', label: '입양 동물' },
@@ -13,19 +14,35 @@ const NAV_LINKS = [
 const account = useAccountStore()
 const site = useSiteStore()
 const open = ref(false)
+const menu = useTemplateRef('menu')
+const toggle = useTemplateRef('toggle')
+const desktop = useMediaQuery('(min-width: 64rem)')
 const route = useRoute()
 useChatBadge()
-watch(
-  () => route.fullPath,
-  () => (open.value = false),
-)
+watch([() => route.fullPath, desktop], () => (open.value = false))
+async function toggleMenu() {
+  open.value = !open.value
+  if (!open.value) return
+  await nextTick()
+  menu.value?.querySelector('a')?.focus({ preventScroll: true })
+}
+useEventListener('keydown', (event) => {
+  if (open.value && event.key === 'Escape') {
+    open.value = false
+    toggle.value?.focus()
+  }
+})
+useEventListener('focusin', (event) => {
+  if (open.value && event.target !== toggle.value && !menu.value?.contains(event.target as Node))
+    open.value = false
+})
 function openLogin() {
   open.value = false
   site.panel = 'login'
 }
 </script>
 <template>
-  <header class="relative z-20 bg-white" @keydown.esc="open = false">
+  <header class="relative z-20 bg-white">
     <div class="wrap flex h-17 items-center justify-between lg:h-20">
       <NuxtLink
         to="/"
@@ -40,11 +57,13 @@ function openLogin() {
         포근
       </NuxtLink>
       <nav
+        id="site-menu"
+        ref="menu"
         aria-label="주 메뉴"
-        class="items-center gap-[clamp(1.5rem,3vw,3.2rem)] text-[17px] font-semibold lg:flex"
+        class="items-center text-[17px] font-semibold lg:flex lg:gap-[clamp(1.5rem,3vw,3.2rem)]"
         :class="
           open
-            ? 'absolute inset-x-0 top-full grid gap-5 border-t bg-white px-[5%] py-6 shadow-lg lg:static lg:flex lg:border-none lg:p-0 lg:shadow-none'
+            ? 'absolute inset-x-0 top-full grid max-h-[calc(100dvh-4.25rem)] gap-1 overflow-y-auto overscroll-contain border-t bg-white px-[5%] py-3 shadow-lg [&>*]:flex [&>*]:min-h-11 [&>*]:items-center'
             : 'hidden'
         "
         @click="open = false"
@@ -77,13 +96,13 @@ function openLogin() {
         </NuxtLink>
         <button
           v-if="account.ready && !account.member"
-          class="text-left text-primary lg:hidden"
+          class="text-left text-action lg:hidden"
           @click="site.panel = 'signup'"
         >
           회원가입
         </button>
       </nav>
-      <div class="flex items-center gap-2 text-[15px] sm:gap-4 font-semibold lg:gap-5">
+      <div class="header-actions flex items-center text-[15px] font-semibold sm:gap-2 lg:gap-5">
         <template v-if="account.showMemberActions">
           <NuxtLink
             v-if="account.member"
@@ -129,10 +148,10 @@ function openLogin() {
               {{ site.favorites.length }}
             </span>
           </NuxtLink>
-          <span class="h-4 w-px bg-border" />
+          <span class="hidden h-4 w-px bg-border sm:block" />
         </template>
         <template v-if="account.ready && !account.member">
-          <button class="hover:text-primary" @click="openLogin">로그인</button>
+          <button class="hover:text-action max-lg:px-1" @click="openLogin">로그인</button>
           <UiButton
             class="hidden h-10 rounded-full px-5 text-[15px] font-semibold lg:flex"
             @click="site.panel = 'signup'"
@@ -151,10 +170,12 @@ function openLogin() {
           <span class="max-sm:sr-only">내 계정</span>
         </NuxtLink>
         <button
+          ref="toggle"
+          aria-controls="site-menu"
           :aria-expanded="open"
           aria-label="메뉴 열기 및 닫기"
-          class="lg:hidden"
-          @click="open = !open"
+          class="grid place-items-center lg:hidden"
+          @click="toggleMenu"
         >
           <X v-if="open" />
           <Menu v-else />
@@ -163,9 +184,23 @@ function openLogin() {
     </div>
     <button
       v-if="open"
+      tabindex="-1"
       aria-label="메뉴 닫기"
       class="absolute inset-x-0 top-full -z-10 h-screen bg-black/20 lg:hidden"
       @click="open = false"
     />
   </header>
 </template>
+<style scoped>
+@media (width < 64rem) {
+  .header-actions > :is(a, button) {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .header-actions > a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+</style>
