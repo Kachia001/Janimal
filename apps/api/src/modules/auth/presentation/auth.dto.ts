@@ -19,7 +19,10 @@ export class LoginDto extends EmailDto {
 }
 
 export class CredentialsDto extends EmailDto {
-  @ApiPropertyOptional({ writeOnly: true, description: '운영 환경에서 필수인 이메일 인증 코드' })
+  @ApiPropertyOptional({
+    writeOnly: true,
+    description: '가입 인증이 활성화된 경우 필요한 이메일 인증 코드',
+  })
   @ValidateIf((_, value) => value !== undefined)
   @Matches(/^[a-f0-9]{32}$/)
   code?: string

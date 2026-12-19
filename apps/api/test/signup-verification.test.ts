@@ -5,8 +5,9 @@ import { signupCodes, users } from '../src/database/schema'
 import { ResetMailer } from '../src/modules/auth/infrastructure/reset-mailer'
 import { app, db, password, request, startApi } from './api-fixture'
 
-test('production signup requires a matching, current, single-use email code', async (t) => {
+test('production signup enforces verification unless explicitly disabled', async (t) => {
   await startApi()
+  delete process.env.SIGNUP_EMAIL_VERIFICATION
   const path = 'auth/signup/code'
   const email = 'adopter@example.org'
   const credentials = { email, password }
@@ -40,4 +41,16 @@ test('production signup requires a matching, current, single-use email code', as
   assert.equal((await db.select().from(signupCodes)).length, 0)
   await request('auth/signup', 400, { ...credentials, code })
   await request('auth/login', 200, credentials)
+
+  process.env.SIGNUP_EMAIL_VERIFICATION = 'false'
+  const direct = { email: 'direct@example.org', password }
+  assert.deepEqual(await request(path, 200, { email: direct.email }), { required: false })
+  assert.equal((await db.select().from(signupCodes)).length, 0)
+  const user = await request('auth/signup', 201, direct)
+  assert.equal(user.role, 'USER')
+  assert.equal((await request('auth/login', 200, direct)).user.id, user.id)
+  await request('auth/signup', 409, { ...direct, email: ' DIRECT@example.org ' })
+  await request('auth/signup', 400, { ...direct, password: 'short' })
+  process.env.SIGNUP_EMAIL_VERIFICATION = 'true'
+  await request('auth/signup', 400, { ...direct, email: 'retry@example.org' })
 })

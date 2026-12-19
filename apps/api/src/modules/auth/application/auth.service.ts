@@ -22,6 +22,7 @@ export class AuthService implements SessionResolver {
   ) {}
 
   private get requiresVerification() {
+    if (process.env.SIGNUP_EMAIL_VERIFICATION === 'false') return false
     return process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production'
   }
 
